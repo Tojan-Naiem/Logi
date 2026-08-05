@@ -1,3 +1,5 @@
+import { ValidationError } from "../errors/validation-error.js";
+
 export function encodeCursor(data: object): string {
   return Buffer
     .from(JSON.stringify(data))
@@ -6,14 +8,22 @@ export function encodeCursor(data: object): string {
 
 
 export function decodeCursor(cursor: string) {
+  let parsed: unknown;
   try {
-    const decoded = Buffer
-      .from(cursor, "base64")
-      .toString();
-
-    return JSON.parse(decoded);
-
+    const decoded = Buffer.from(cursor, "base64").toString("utf-8");
+    parsed = JSON.parse(decoded);
   } catch {
-    throw new Error("Invalid cursor");
+    throw new ValidationError("invalid or malformed cursor");
   }
+
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    typeof (parsed as any).timestamp !== "string" ||
+    typeof (parsed as any).id !== "number"
+  ) {
+    throw new ValidationError("invalid or malformed cursor");
+  }
+
+  return parsed as { timestamp: Date; id: number };
 }
