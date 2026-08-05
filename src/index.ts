@@ -1,18 +1,30 @@
-import { app } from "./app.js";
+import express from "express";
 import { ensurePartition } from "./jobs/partition.job.js";
+import postgres from "postgres";
+import { config } from "./config.js";
+import { migrate } from "drizzle-orm/postgres-js/migrator";
+import { drizzle } from "drizzle-orm/postgres-js";
 
-async function start() {
-    await ensurePartition(30);
-
-    app.listen({
-        port: 8080,
-        host: "0.0.0.0"
-    }, () => {
-        console.log("Server running");
-    });
+async function main() {
+  let isReady = false;
+  const migrationClient = postgres(config.db.url, { max: 1 });
+  await migrate(drizzle(migrationClient), config.db.migrationConfig);
+  await migrationClient.end();
+  const app = express();
+  const PORT = 8080;
+  await ensurePartition(30);
+  isReady = true;
+  app.get("/health", (_req, res) => {
+    if (isReady) res.status(200).send("ok");
+    else res.status(503).send("not ready");
+  });
+  app.listen({port: PORT,host: "0.0.0.0",},
+    () => {
+      console.log("Server running");
+    },
+  );
 }
-
-start().catch((err) => {
-    console.error(err);
-    process.exit(1);
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
 });

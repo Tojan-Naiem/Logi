@@ -1,6 +1,5 @@
 import { MigrationConfig } from "drizzle-orm/migrator";
 
-process.loadEnvFile();
 
 
 function envOrThrow(key: string): string {
