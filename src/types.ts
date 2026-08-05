@@ -5,3 +5,8 @@ export type InsertLog={
     message:string,
     attributes?:Record<string,string|number|boolean>
 }
+
+export type RejectedLog = {
+  index: number;
+  reason: string;
+};

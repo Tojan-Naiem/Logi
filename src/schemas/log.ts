@@ -1,6 +1,6 @@
 import z from "zod";
 
-const logSchema=z.object({
+export const logSchema=z.object({
     timestamp:z.string().refine((value)=>{
         const date=new Date(value);
         return !isNaN(date.getTime())
@@ -29,3 +29,4 @@ const logSchema=z.object({
 export const logsBatchSchema=z.object({
     logs:z.array(logSchema)
 })
+

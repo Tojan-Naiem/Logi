@@ -4,6 +4,7 @@ import postgres from "postgres";
 import { config } from "./config.js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
+import { logRouter } from "./routes/log.js";
 
 async function main() {
   let isReady = false;
@@ -11,6 +12,7 @@ async function main() {
   await migrate(drizzle(migrationClient), config.db.migrationConfig);
   await migrationClient.end();
   const app = express();
+  app.use(express.json())
   const PORT = 8080;
   await ensurePartition(30);
   isReady = true;
@@ -18,6 +20,9 @@ async function main() {
     if (isReady) res.status(200).send("ok");
     else res.status(503).send("not ready");
   });
+
+
+  app.use("/",logRouter)
   app.listen({port: PORT,host: "0.0.0.0",},
     () => {
       console.log("Server running");
