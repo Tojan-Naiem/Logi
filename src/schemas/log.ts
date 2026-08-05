@@ -3,9 +3,16 @@ import z from "zod";
 export const logSchema=z.object({
     timestamp:z.string().refine((value)=>{
         const date=new Date(value);
-        return !isNaN(date.getTime())
+        if(!isNaN(date.getTime())){
+            return false;
+        }
+        const now=new Date();
+        const fiveMinutesLater=new Date(
+            now.getTime()+5*60*1000
+        )
+        return date<=fiveMinutesLater
     },{
-        message:"Invalid ISO timestamp"
+        message:"Timestamp must be valid ISO 8601 and not more than 5 minutes in the future"
     }),
     level:z.enum([
          "debug",
@@ -29,5 +36,38 @@ export const logSchema=z.object({
 export const logsBatchSchema=z.object({
     logs:z.array(logSchema)
 })
+export const logsQuerySchema = z.object({
+  service: z.string().optional(),
 
+  level: z
+    .enum(["debug","info","warn","error"])
+    .optional(),
+
+  since: z
+    .string()
+    .datetime()
+    .optional(),
+
+  until: z
+    .string()
+    .datetime()
+    .optional(),
+
+  limit: z
+    .string()
+    .optional()
+    .transform((val) => val ? Number(val) : 100)
+    .refine((val) => val >= 1 && val <= 1000, {
+      message: "limit must be between 1 and 1000"
+    }),
+
+  cursor: z.string().optional(),
+
+  q: z.string().optional(),
+}).refine((data)=>{
+    if(!data.since||!data.until)return true;
+    return new Date(data.until)>new Date(data.since)
+},{
+    message: "until must be later than since"
+});
 export type InsertLogType = z.infer<typeof logSchema>;

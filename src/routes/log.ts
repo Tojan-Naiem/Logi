@@ -1,5 +1,5 @@
 import {Router} from "express"
-import { InsertLogType, logsBatchSchema, logSchema } from "../schemas/log.js";
+import { InsertLogType, logsBatchSchema, logSchema, logsQuerySchema } from "../schemas/log.js";
 import z from "zod";
 import { RejectedLog } from "../types.js";
 import { InsertLog } from "../db/queries/log.js";
@@ -45,6 +45,30 @@ logRouter.post("/logs",async (req,res)=>{
     accepted: accepted.length,
     rejected
   });
+
+
+})
+
+
+logRouter.get("/logs",async (req,res)=>{
+    const result=logsQuerySchema.safeParse(req.body)
+ if (!result.success) {
+    return res.status(400).json({
+      error: result.error.issues[0].message
+    });
+  }
+
+    // attributes start with attr.
+    const attrs:Record<string,string>={}
+    for(const key in req.query){
+        if(key.startsWith("attr.")){
+            const attrName=key.slice(5)
+            attrs[attrName]=String(req.query[key])
+        }
+    }
+ 
+
+  res.send("Done");
 
 
 })
