@@ -30,3 +30,4 @@ export const logsBatchSchema=z.object({
     logs:z.array(logSchema)
 })
 
+export type InsertLogType = z.infer<typeof logSchema>;

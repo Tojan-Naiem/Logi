@@ -1,7 +1,8 @@
 import {Router} from "express"
-import { logsBatchSchema, logSchema } from "../schemas/log.js";
+import { InsertLogType, logsBatchSchema, logSchema } from "../schemas/log.js";
 import z from "zod";
 import { RejectedLog } from "../types.js";
+import { InsertLog } from "../db/queries/log.js";
 
 export const logRouter=Router();
 
@@ -16,7 +17,7 @@ logRouter.post("/logs",async (req,res)=>{
       error: "Invalid request structure"
     });
 }
-  const accepted:z.infer<typeof logSchema>[]=[]
+  const accepted:InsertLogType[]=[]
   const rejected:RejectedLog[]=[]
   
   batchResult.data?.logs.forEach((log,index)=>{
@@ -39,6 +40,7 @@ logRouter.post("/logs",async (req,res)=>{
         rejected
     })
   }
+   await InsertLog(accepted)
     return res.status(200).json({
     accepted: accepted.length,
     rejected
