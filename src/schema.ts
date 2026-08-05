@@ -11,7 +11,7 @@ export const logs=pgTable('logs',{
     level:levelEnum().notNull(),
     service:text("service").notNull(),
     message:text("message").notNull(),
-    attribute:jsonb("attributes")
+    attributes:jsonb("attributes")
 
 },(table)=>[
     index("logs_service_timestamp_idx")
