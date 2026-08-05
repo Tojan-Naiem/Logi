@@ -8,6 +8,7 @@ import {
 import z from "zod";
 import { RejectedLog } from "../types.js";
 import { InsertLog } from "../db/queries/log.js";
+import { getLogs } from "../services/log.js";
 
 export const logRouter = Router();
 
@@ -79,6 +80,7 @@ logRouter.get("/logs", async (req, res) => {
       attrs[attrName] = String(req.query[key]);
     }
   }
-
-  res.send("Done");
+  const logs=await getLogs({...result.data,attributes:attrs})
+  
+  return res.json(logs)
 });

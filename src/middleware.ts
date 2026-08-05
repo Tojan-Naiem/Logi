@@ -5,15 +5,17 @@ export function middlewareLogResponses(
     res:Response,
     next:NextFunction
 ):void{
+    const start = Date.now();
     res.on("finish",()=>{
-        if(res.statusCode!=200){
+       const duration = Date.now() - start;
+        if(res.statusCode>=400){
           console.log(
-        `[NON-OK] ${req.method} ${req.url} - Status: ${res.statusCode}`,
+        `[NON-OK] ${req.method} ${req.url} - Status: ${res.statusCode} - Duration: ${duration}ms`,
       );  
         }
         else{
              console.log(
-        `[OK] ${req.method} ${req.url} - Status: ${res.statusCode}`,
+        `[OK] ${req.method} ${req.url} - Status: ${res.statusCode} - Duration: ${duration}ms`,
       ); 
         }
     })

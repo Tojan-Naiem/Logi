@@ -3,7 +3,7 @@ import z from "zod";
 export const logSchema=z.object({
     timestamp:z.string().refine((value)=>{
         const date=new Date(value);
-        if(!isNaN(date.getTime())){
+        if(isNaN(date.getTime())){
             return false;
         }
         const now=new Date();
@@ -43,19 +43,44 @@ export const logsQuerySchema = z.object({
     .enum(["debug","info","warn","error"])
     .optional(),
 
-  since: z
-    .string()
-    .datetime()
-    .optional(),
+since: z
+  .string()
+  .optional()
+  .refine((value) => {
+    if (!value) return true;
 
-  until: z
-    .string()
-    .datetime()
-    .optional(),
+    return !isNaN(new Date(value).getTime());
+  }, {
+    message: "Invalid since timestamp"
+  })
+  .transform((value) => {
+    return value ? new Date(value) : undefined;
+  }),
+
+ until: z
+  .string()
+  .optional()
+  .refine((value) => {
+    if (!value) return true;
+
+    return !isNaN(new Date(value).getTime());
+  }, {
+    message: "Invalid until timestamp"
+  })
+  .transform((value) => {
+    return value ? new Date(value) : undefined;
+  }),
 
   limit: z
     .string()
     .optional()
+    .refine((val) => {
+    if (!val) return true;
+
+    return !isNaN(Number(val));
+  }, {
+    message: "limit must be numeric"
+  })
     .transform((val) => val ? Number(val) : 100)
     .refine((val) => val >= 1 && val <= 1000, {
       message: "limit must be between 1 and 1000"
