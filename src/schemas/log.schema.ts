@@ -32,7 +32,6 @@ export const logFilterSchema = z.object({
   service: z.string().optional(),
 
   level: z.enum(["debug", "info", "warn", "error"]).optional(),
-
   q: z.string().optional(),
 });
 
@@ -151,4 +150,7 @@ export const aggregateLogsSchema =
   .refine((data) => data.until > data.since, {
   message: "until must be later than since",
 });
+
+
+
 export type InsertLogType = z.infer<typeof logSchema>;

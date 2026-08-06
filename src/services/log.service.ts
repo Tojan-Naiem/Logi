@@ -36,3 +36,5 @@ export async function getLogs(query:LogsQuery){
   };
 
 }
+
+export async function aggregateLogs()
