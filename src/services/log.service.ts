@@ -1,5 +1,5 @@
-import { findLogs } from "../db/queries/log.js";
-import { InsertLog, LogQueryParams, LogsQuery } from "../types.js";
+import { aggregateLogsQuery, findLogs } from "../db/queries/log.js";
+import { AggregateLogsParams, LogQueryParams, LogsQuery } from "../types.js";
 import { decodeCursor, encodeCursor } from "../utils/cursor.js";
 
 export async function getLogs(query:LogsQuery){
@@ -37,4 +37,14 @@ export async function getLogs(query:LogsQuery){
 
 }
 
-export async function aggregateLogs()
+export async function aggregateLogs(params:AggregateLogsParams){
+   const rows = await aggregateLogsQuery(params);
+
+ return {
+   buckets: rows.map(row => ({
+     start: row.start.toISOString(),
+     group: row.group,
+     count: Number(row.count)
+   }))
+ };
+}

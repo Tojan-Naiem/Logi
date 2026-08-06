@@ -153,4 +153,3 @@ export const aggregateLogsSchema =
 
 
 
-export type InsertLogType = z.infer<typeof logSchema>;

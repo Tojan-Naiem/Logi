@@ -1,6 +1,8 @@
 import z from "zod";
-import { aggregateLogsSchema, logsQuerySchema } from "./schemas/log.schema.js";
+import { aggregateLogsSchema, logSchema, logsQuerySchema } from "./schemas/log.schema.js";
 
+export type InsertLogType =
+  z.infer<typeof logSchema>;
 
 export type RejectedLog = {
   index: number;

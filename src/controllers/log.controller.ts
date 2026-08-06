@@ -2,13 +2,12 @@ import { Request, Response } from "express";
 import z from "zod";
 import {
     aggregateLogsSchema,
-  InsertLogType,
   logSchema,
   logsQuerySchema,
 } from "../schemas/log.schema.js";
-import { RejectedLog } from "../types.js";
+import { InsertLogType, RejectedLog } from "../types.js";
 import { InsertLog } from "../db/queries/log.js";
-import { getLogs } from "../services/log.service.js";
+import { aggregateLogs, getLogs } from "../services/log.service.js";
 import { parseAttributes } from "../utils/log-query.js";
 
 
