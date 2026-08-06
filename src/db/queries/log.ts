@@ -1,6 +1,6 @@
 import { db } from "../index.js";
 import { InsertLogType, logsBatchSchema, logSchema } from "../../schemas/log.js";
-import { logs } from "../../schema.js";
+import { logs } from "../schema.js";
 import { LogQueryParams, LogsQuery } from "../../types.js";
 import { and, eq, gte, lt, ilike, sql, desc } from "drizzle-orm";
 
