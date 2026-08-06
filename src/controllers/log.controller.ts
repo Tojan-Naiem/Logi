@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import z from "zod";
 import {
+    aggregateLogsSchema,
   InsertLogType,
   logSchema,
   logsQuerySchema,
@@ -8,6 +9,7 @@ import {
 import { RejectedLog } from "../types.js";
 import { InsertLog } from "../db/queries/log.js";
 import { getLogs } from "../services/log.service.js";
+import { parseAttributes } from "../utils/log-query.js";
 
 
 export async function createLogs(req: Request, res: Response) {
@@ -65,35 +67,41 @@ export async function getLogsController(req: Request, res: Response) {
       error: result.error.issues[0].message,
     });
   }
-
-  const attrs: Record<string, string> = {};
-
-  for (const key in req.query) {
-    if (key.startsWith("attr.")) {
-      const value = req.query[key];
-
-      if (typeof value !== "string") {
-        return res.status(400).json({
-          error: `Invalid attribute ${key}`,
-        });
-      }
-
-      const attrName = key.slice(5);
-
-      if (!attrName) {
-        return res.status(400).json({
-          error: "Attribute name cannot be empty",
-        });
-      }
-
-      attrs[attrName] = value;
-    }
-  }
-
+ try{
+ const attrs= parseAttributes(req.query) 
   const logs = await getLogs({
     ...result.data,
     attributes: attrs,
   });
 
   return res.json(logs);
+ }catch(err){
+  return res.status(400).json({
+      error: err instanceof Error ? err.message : "Invalid attributes",
+    });
+ }
+ 
+}
+
+export async function aggregateLogController(req:Request,res:Response){
+    const result=aggregateLogsSchema.safeParse(req.query);
+    if(!result.success){
+        return res.status(400).json({
+      error: result.error.issues[0].message,
+    });
+    }
+      try {
+    const attributes = parseAttributes(req.query);
+
+    const logs = await aggregateLogs({
+      ...result.data,
+      attributes,
+    });
+
+    return res.json(logs);
+  } catch (err) {
+    return res.status(400).json({
+      error: err instanceof Error ? err.message : "Invalid attributes",
+    });
+  }
 }
