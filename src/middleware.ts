@@ -1,23 +1,22 @@
 import { NextFunction, Request, Response } from "express";
 
 export function middlewareLogResponses(
-    req:Request,
-    res:Response,
-    next:NextFunction
-):void{
-    const start = Date.now();
-    res.on("finish",()=>{
-       const duration = Date.now() - start;
-        if(res.statusCode>=400){
-          console.log(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
+  const start = Date.now();
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+    if (res.statusCode >= 400) {
+      console.log(
         `[NON-OK] ${req.method} ${req.url} - Status: ${res.statusCode} - Duration: ${duration}ms`,
-      );  
-        }
-        else{
-             console.log(
+      );
+    } else {
+      console.log(
         `[OK] ${req.method} ${req.url} - Status: ${res.statusCode} - Duration: ${duration}ms`,
-      ); 
-        }
-    })
-    next()
+      );
+    }
+  });
+  next();
 }

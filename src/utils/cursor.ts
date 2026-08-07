@@ -1,11 +1,8 @@
 import { ValidationError } from "../errors/validation-error.js";
 
 export function encodeCursor(data: object): string {
-  return Buffer
-    .from(JSON.stringify(data))
-    .toString("base64");
+  return Buffer.from(JSON.stringify(data)).toString("base64");
 }
-
 
 export function decodeCursor(cursor: string) {
   let parsed: unknown;

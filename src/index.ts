@@ -4,7 +4,7 @@ import postgres from "postgres";
 import { config } from "./config.js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { logRouter } from "./routes/log.js";
+import { logRouter } from "./routes/log.routes.js";
 import { middlewareLogResponses } from "./middleware.js";
 
 async function main() {

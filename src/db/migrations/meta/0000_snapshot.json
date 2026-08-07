@@ -117,12 +117,7 @@
     "public.level": {
       "name": "level",
       "schema": "public",
-      "values": [
-        "debug",
-        "info",
-        "warn",
-        "error"
-      ]
+      "values": ["debug", "info", "warn", "error"]
     }
   },
   "schemas": {},
