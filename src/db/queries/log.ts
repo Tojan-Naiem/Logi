@@ -65,21 +65,14 @@ export async function aggregateLogsQuery(params: AggregateLogsParams) {
     lt(logs.timestamp, params.until),
   ];
 
-  if (params.service) {
-    conditions.push(eq(logs.service, params.service));
-  }
-
-  if (params.level) {
-    conditions.push(eq(logs.level, params.level));
-  }
-
-  if (params.q) {
-    conditions.push(ilike(logs.message, `%${params.q}%`));
-  }
+  if (params.service) conditions.push(eq(logs.service, params.service));
+  if (params.level) conditions.push(eq(logs.level, params.level));
+  if (params.q) conditions.push(ilike(logs.message, `%${params.q}%`));
 
   for (const [key, value] of Object.entries(params.attributes ?? {})) {
     conditions.push(sql`${logs.attributes} ->> ${key} = ${value}`);
   }
+
   const interval = {
     "1m": "1 minute",
     "5m": "5 minutes",
@@ -88,12 +81,9 @@ export async function aggregateLogsQuery(params: AggregateLogsParams) {
   }[params.bucket];
 
   const bucket = sql<Date>`
-    date_bin(
-      ${interval},
-      ${logs.timestamp},
-      TIMESTAMP '1970-01-01'
-    )
+    date_bin(${interval}, ${logs.timestamp}, TIMESTAMP '1970-01-01')
   `;
+
   if (params.group_by === "service") {
     return db
       .select({
@@ -103,8 +93,8 @@ export async function aggregateLogsQuery(params: AggregateLogsParams) {
       })
       .from(logs)
       .where(and(...conditions))
-      .groupBy(bucket, logs.service)
-      .orderBy(bucket);
+      .groupBy(sql`1, 2`)   // position of "start", "group"
+      .orderBy(sql`1`);
   }
 
   if (params.group_by === "level") {
@@ -116,18 +106,17 @@ export async function aggregateLogsQuery(params: AggregateLogsParams) {
       })
       .from(logs)
       .where(and(...conditions))
-      .groupBy(bucket, logs.level)
-      .orderBy(bucket);
+      .groupBy(sql`1, 2`)
+      .orderBy(sql`1`);
   }
 
   return db
     .select({
       start: bucket,
-      group: sql<string | null>`null`,
       count: sql<number>`count(*)`,
     })
     .from(logs)
     .where(and(...conditions))
-    .groupBy(bucket)
-    .orderBy(bucket);
+    .groupBy(sql`1`)
+    .orderBy(sql`1`);
 }
