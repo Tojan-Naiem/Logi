@@ -93,7 +93,7 @@ export async function aggregateLogsQuery(params: AggregateLogsParams) {
       })
       .from(logs)
       .where(and(...conditions))
-      .groupBy(sql`1, 2`)   // position of "start", "group"
+      .groupBy(sql`1, 2`) // position of "start", "group"
       .orderBy(sql`1`);
   }
 

@@ -1,7 +1,5 @@
 import { MigrationConfig } from "drizzle-orm/migrator";
 
-
-
 function envOrThrow(key: string): string {
   const value = process.env[key];
   if (!value) {
@@ -10,13 +8,11 @@ function envOrThrow(key: string): string {
   return value;
 }
 
-type APIConfig = {
-};
+type APIConfig = {};
 type DBConfig = {
   url: string;
   migrationConfig: MigrationConfig;
 };
-
 
 const migrationConfig = {
   migrationsFolder: "./src/db/migrations",

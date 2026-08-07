@@ -1,8 +1,11 @@
 import z from "zod";
-import { aggregateLogsSchema, logSchema, logsQuerySchema } from "./schemas/log.schema.js";
+import {
+  aggregateLogsSchema,
+  logSchema,
+  logsQuerySchema,
+} from "./schemas/log.schema.js";
 
-export type InsertLogType =
-  z.infer<typeof logSchema>;
+export type InsertLogType = z.infer<typeof logSchema>;
 
 export type RejectedLog = {
   index: number;
@@ -10,10 +13,9 @@ export type RejectedLog = {
 };
 
 //controller=>service
-export type LogsQuery =
-  z.infer<typeof logsQuerySchema> & {
-    attributes?: Record<string,string>;
-  };
+export type LogsQuery = z.infer<typeof logsQuerySchema> & {
+  attributes?: Record<string, string>;
+};
 
 // data that used after convert cursor
 export interface LogQueryParams {
@@ -24,14 +26,13 @@ export interface LogQueryParams {
   q?: string;
   limit: number;
 
-  attributes?: Record<string,string>;
+  attributes?: Record<string, string>;
 
   cursor?: {
     timestamp: Date;
     id: number;
   };
 }
-export type AggregateLogsParams =
-  z.infer<typeof aggregateLogsSchema> & {
-    attributes?: Record<string, string>;
-  };
+export type AggregateLogsParams = z.infer<typeof aggregateLogsSchema> & {
+  attributes?: Record<string, string>;
+};

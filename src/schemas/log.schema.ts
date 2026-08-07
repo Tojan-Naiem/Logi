@@ -101,12 +101,9 @@ export const logsQuerySchema = logFilterSchema
     },
   );
 
-
-
-export const aggregateLogsSchema =
-  logFilterSchema.extend({
-
-     since: z
+export const aggregateLogsSchema = logFilterSchema
+  .extend({
+    since: z
       .string()
       .refine(
         (value) => {
@@ -130,26 +127,10 @@ export const aggregateLogsSchema =
       )
       .transform((value) => new Date(value)),
 
+    bucket: z.enum(["1m", "5m", "1h", "1d"]),
 
-    bucket: z.enum([
-      "1m",
-      "5m",
-      "1h",
-      "1d",
-    ]),
-
-
-    group_by: z
-      .enum([
-        "service",
-        "level",
-      ])
-      .optional(),
-
+    group_by: z.enum(["service", "level"]).optional(),
   })
   .refine((data) => data.until > data.since, {
-  message: "until must be later than since",
-});
-
-
-
+    message: "until must be later than since",
+  });
