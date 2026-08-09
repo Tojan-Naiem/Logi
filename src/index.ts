@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { logRouter } from "./routes/log.routes.js";
 import { middlewareLogResponses } from "./middleware.js";
+import { connectRabbitMQ } from "./rabbitmq/connnection.js";
 
 async function main() {
   let isReady = false;
@@ -16,6 +17,7 @@ async function main() {
   app.use(express.json());
   const PORT = 8080;
   await ensurePartition(30);
+  await connectRabbitMQ();
   isReady = true;
   app.get("/health", (_req, res) => {
     if (isReady) res.status(200).send("ok");
