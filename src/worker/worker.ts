@@ -1,10 +1,10 @@
 import { connectRabbitMQ } from "../rabbitmq/connnection.js";
 import { startLogsConsumer } from "../rabbitmq/consumer.js";
 
-async function main(){
-    await connectRabbitMQ();
-    await startLogsConsumer();
-    console.log("[Worker] Running");
+async function main() {
+  await connectRabbitMQ();
+  await startLogsConsumer();
+  console.log("[Worker] Running");
 }
 
 main().catch((err) => {
