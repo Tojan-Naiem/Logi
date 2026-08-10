@@ -5,15 +5,7 @@ import {
   InsertLogType,
   LogQueryParams,
 } from "../../types.js";
-import {
-  and,
-  desc,
-  eq,
-  gte,
-  ilike,
-  lt,
-  sql,
-} from "drizzle-orm";
+import { and, desc, eq, gte, ilike, lt, sql } from "drizzle-orm";
 
 export async function InsertLog(logsArray: InsertLogType[]) {
   await db.insert(logs).values(
@@ -48,9 +40,7 @@ export async function findLogs(params: LogQueryParams) {
   }
 
   for (const [key, value] of Object.entries(params.attributes ?? {})) {
-    conditions.push(
-      sql`${logs.attributes} ->> ${key} = ${value}`,
-    );
+    conditions.push(sql`${logs.attributes} ->> ${key} = ${value}`);
   }
 
   if (params.cursor) {
@@ -62,32 +52,19 @@ export async function findLogs(params: LogQueryParams) {
   return db
     .select()
     .from(logs)
-    .where(
-      conditions.length
-        ? and(...conditions)
-        : undefined,
-    )
-    .orderBy(
-      desc(logs.timestamp),
-      desc(logs.id),
-    )
+    .where(conditions.length ? and(...conditions) : undefined)
+    .orderBy(desc(logs.timestamp), desc(logs.id))
     .limit(params.limit + 1);
 }
 
-export async function aggregateLogsQuery(
-  params: AggregateLogsParams,
-) {
+export async function aggregateLogsQuery(params: AggregateLogsParams) {
   const usePreAggregation =
-  !params.q &&
-  Object.keys(params.attributes ?? {}).length === 0;
+    !params.q && Object.keys(params.attributes ?? {}).length === 0;
 
-if (!usePreAggregation) {
-  return aggregateLogsFromRaw(params);
-}
-  const intervals: Record<
-    AggregateLogsParams["bucket"],
-    string
-  > = {
+  if (!usePreAggregation) {
+    return aggregateLogsFromRaw(params);
+  }
+  const intervals: Record<AggregateLogsParams["bucket"], string> = {
     "1m": "1 minute",
     "5m": "5 minutes",
     "1h": "1 hour",
@@ -110,15 +87,11 @@ if (!usePreAggregation) {
   ];
 
   if (params.service) {
-    conditions.push(
-      eq(logsMinutely.service, params.service),
-    );
+    conditions.push(eq(logsMinutely.service, params.service));
   }
 
   if (params.level) {
-    conditions.push(
-      eq(logsMinutely.level, params.level),
-    );
+    conditions.push(eq(logsMinutely.level, params.level));
   }
 
   if (params.group_by === "service") {
@@ -130,10 +103,7 @@ if (!usePreAggregation) {
       })
       .from(logsMinutely)
       .where(and(...conditions))
-      .groupBy(
-        bucket,
-        logsMinutely.service,
-      )
+      .groupBy(bucket, logsMinutely.service)
       .orderBy(bucket);
   }
 
@@ -146,10 +116,7 @@ if (!usePreAggregation) {
       })
       .from(logsMinutely)
       .where(and(...conditions))
-      .groupBy(
-        bucket,
-        logsMinutely.level,
-      )
+      .groupBy(bucket, logsMinutely.level)
       .orderBy(bucket);
   }
 
@@ -164,38 +131,26 @@ if (!usePreAggregation) {
     .orderBy(bucket);
 }
 
-async function aggregateLogsFromRaw(
-  params: AggregateLogsParams,
-) {
+async function aggregateLogsFromRaw(params: AggregateLogsParams) {
   const conditions = [
     gte(logs.timestamp, params.since),
     lt(logs.timestamp, params.until),
   ];
 
   if (params.service) {
-    conditions.push(
-      eq(logs.service, params.service),
-    );
+    conditions.push(eq(logs.service, params.service));
   }
 
   if (params.level) {
-    conditions.push(
-      eq(logs.level, params.level),
-    );
+    conditions.push(eq(logs.level, params.level));
   }
 
   if (params.q) {
-    conditions.push(
-      ilike(logs.message, `%${params.q}%`),
-    );
+    conditions.push(ilike(logs.message, `%${params.q}%`));
   }
 
-  for (const [key, value] of Object.entries(
-    params.attributes ?? {},
-  )) {
-    conditions.push(
-      sql`${logs.attributes} ->> ${key} = ${value}`,
-    );
+  for (const [key, value] of Object.entries(params.attributes ?? {})) {
+    conditions.push(sql`${logs.attributes} ->> ${key} = ${value}`);
   }
 
   const interval = {

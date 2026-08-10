@@ -2,10 +2,7 @@ import { db } from "../index.js";
 import { logs, logsMinutely } from "../schema.js";
 import { and, gte, lt, sql } from "drizzle-orm";
 
-export async function aggregateLogsMinute(
-  from: Date,
-  to: Date,
-) {
+export async function aggregateLogsMinute(from: Date, to: Date) {
   const bucket = sql`
     date_bin(
       INTERVAL '1 minute',
@@ -25,17 +22,8 @@ export async function aggregateLogsMinute(
           count: sql`count(*)`.as("count"),
         })
         .from(logs)
-        .where(
-          and(
-            gte(logs.timestamp, from),
-            lt(logs.timestamp, to),
-          ),
-        )
-        .groupBy(
-          bucket,
-          logs.service,
-          logs.level,
-        ),
+        .where(and(gte(logs.timestamp, from), lt(logs.timestamp, to)))
+        .groupBy(bucket, logs.service, logs.level),
     )
     .onConflictDoUpdate({
       target: [
