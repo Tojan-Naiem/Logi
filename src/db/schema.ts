@@ -1,9 +1,11 @@
 import {
+  bigint,
   bigserial,
   index,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
 } from "drizzle-orm/pg-core";
@@ -29,6 +31,30 @@ export const logs = pgTable(
       table.timestamp.desc(),
     ),
     index("logs_level_timestamp_idx").on(table.level, table.timestamp.desc()),
+  ],
+);
+
+export const logsMinutely = pgTable(
+  "logs_minutely",
+  {
+    bucketStart: timestamp("bucket_start", {
+      withTimezone: true,
+    }).notNull(),
+
+    service: text("service").notNull(),
+
+    level: levelEnum("level").notNull(),
+
+    count: bigint("count", {
+      mode: "number",
+    })
+      .notNull()
+      .default(0),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.bucketStart, table.service, table.level],
+    }),
   ],
 );
 
