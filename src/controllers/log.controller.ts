@@ -9,6 +9,7 @@ import { InsertLogType, RejectedLog } from "../types.js";
 import { InsertLog } from "../db/queries/log.js";
 import { aggregateLogs, getLogs } from "../services/log.service.js";
 import { parseAttributes } from "../utils/log-query.js";
+import { publishLogs } from "../rabbitmq/producer.js";
 
 export async function createLogs(req: Request, res: Response) {
   const batchResult = z
@@ -46,7 +47,7 @@ export async function createLogs(req: Request, res: Response) {
     });
   }
 
-  await InsertLog(accepted);
+  await publishLogs(accepted);
 
   return res.status(200).json({
     accepted: accepted.length,

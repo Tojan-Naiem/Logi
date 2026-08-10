@@ -18,6 +18,27 @@ services:
       depends_on:
         postgres:
          condition: service_healthy
+        rabbitmq:
+          condition: service_healthy
+
+  worker:
+    build: .
+    command: npm run worker
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_URL: ${DB_URL}
+      RABBITMQ_URL: ${RABBITMQ_URL}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+      # Wait until RabbitMQ is fully ready to accept connections before starting the worker.
+      # `service_started` only confirms that the container has started, not that RabbitMQ is ready.
+        condition: service_healthy
   
   postgres:
     image: postgres:16-alpine
@@ -48,6 +69,12 @@ services:
     environment:
      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER}
      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS}
+    healthcheck:
+     test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+     interval: 5s
+     timeout: 5s
+     retries: 10
+     start_period: 10s
 
 volumes:
     postgres_data: 
