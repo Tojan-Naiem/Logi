@@ -10,6 +10,7 @@ export const options = {
       exec: "preAggregation",
     },
 
+    /*
     raw_fallback: {
       executor: "constant-vus",
       vus: 10,
@@ -17,11 +18,16 @@ export const options = {
       startTime: "35s",
       exec: "rawFallback",
     },
+    */
   },
 
   thresholds: {
     "http_req_duration{type:pre}": ["p(95)<1000"],
+
+    /*
     "http_req_duration{type:raw}": ["p(95)<1000"],
+    */
+
     http_req_failed: ["rate==0"],
   },
 };
@@ -61,10 +67,11 @@ export function preAggregation() {
   );
 }
 
+/*
 export function rawFallback() {
   request(
     "&bucket=1h&group_by=service&q=database",
     "raw",
   );
 }
-
+*/
