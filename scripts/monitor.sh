@@ -74,6 +74,7 @@ cleanup() {
     echo "Full metrics saved to:"
     echo "$CSV_FILE"
     echo
+     exit 0
 }
 
 trap cleanup INT TERM
