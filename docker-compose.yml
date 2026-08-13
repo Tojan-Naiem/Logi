@@ -15,6 +15,11 @@ services:
          DB_PASSWORD: ${DB_PASSWORD}
          DB_NAME: ${DB_NAME}
          DB_URL: ${DB_URL}
+         LOG_BATCH_MAX_SIZE: ${LOG_BATCH_MAX_SIZE:-4000}
+         LOG_FLUSH_INTERVAL_MS: ${LOG_FLUSH_INTERVAL_MS:-30}
+         LOG_MAX_PENDING_ROWS: ${LOG_MAX_PENDING_ROWS:-20000}
+         LOG_COPY_POOL_SIZE: ${LOG_COPY_POOL_SIZE:-5}
+         LOG_SUCCESS_REQUESTS: ${LOG_SUCCESS_REQUESTS:-false}
       depends_on:
         postgres:
          condition: service_healthy

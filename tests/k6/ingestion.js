@@ -1,11 +1,14 @@
 import http from "k6/http";
 import { check } from "k6";
 
-const BASE_URL = "http://localhost:8080";
+const BASE_URL = __ENV.BASE_URL || "http://localhost:8080";
 
-const BATCH_SIZE = 100;
-const LOAD_TEST_REQUESTS_PER_SECOND = 150;
-const TEST_DURATION = "60s";
+const BATCH_SIZE = Number(__ENV.BATCH_SIZE || 100);
+const TARGET_LOGS_PER_SECOND = Number(__ENV.TARGET_LOGS_PER_SECOND || 15000);
+const LOAD_TEST_REQUESTS_PER_SECOND = TARGET_LOGS_PER_SECOND / BATCH_SIZE;
+const TEST_DURATION = __ENV.TEST_DURATION || "60s";
+const PRE_ALLOCATED_VUS = Number(__ENV.PRE_ALLOCATED_VUS || 150);
+const MAX_VUS = Number(__ENV.MAX_VUS || 300);
 
 export const options = {
   scenarios: {
@@ -16,8 +19,8 @@ export const options = {
       timeUnit: "1s",
       duration: TEST_DURATION,
 
-      preAllocatedVUs: 150,
-      maxVUs: 300,
+      preAllocatedVUs: PRE_ALLOCATED_VUS,
+      maxVUs: MAX_VUS,
 
       exec: "ingestion",
     },

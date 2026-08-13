@@ -12,7 +12,7 @@ export function middlewareLogResponses(
       console.log(
         `[NON-OK] ${req.method} ${req.url} - Status: ${res.statusCode} - Duration: ${duration}ms`,
       );
-    } else {
+    } else if (process.env.LOG_SUCCESS_REQUESTS === "true") {
       console.log(
         `[OK] ${req.method} ${req.url} - Status: ${res.statusCode} - Duration: ${duration}ms`,
       );
