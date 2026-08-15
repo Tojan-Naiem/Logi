@@ -1,43 +1,43 @@
 services:
   app:
-      build: .
-      ports:
-        - "${APP_PORT}:8080"
-      deploy:
-        resources:
-          limits:
-            cpus: "0.5"
-            memory: 256M
-      environment:
-         DB_HOST: ${DB_HOST}
-         DB_PORT: ${DB_PORT}
-         DB_USER: ${DB_USER}
-         DB_PASSWORD: ${DB_PASSWORD}
-         DB_NAME: ${DB_NAME}
-         DB_URL: ${DB_URL}
-         LOG_BATCH_MAX_SIZE: ${LOG_BATCH_MAX_SIZE:-4000}
-         LOG_FLUSH_INTERVAL_MS: ${LOG_FLUSH_INTERVAL_MS:-30}
-         LOG_MAX_PENDING_ROWS: ${LOG_MAX_PENDING_ROWS:-20000}
-         LOG_COPY_POOL_SIZE: ${LOG_COPY_POOL_SIZE:-5}
-         LOG_SUCCESS_REQUESTS: ${LOG_SUCCESS_REQUESTS:-false}
-      depends_on:
-        postgres:
-         condition: service_healthy
+    build: .
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    environment:
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-Logi}
+      DB_URL: ${DB_URL:-postgresql://postgres:postgres@postgres:5432/Logi}
+      LOG_BATCH_MAX_SIZE: ${LOG_BATCH_MAX_SIZE:-4000}
+      LOG_FLUSH_INTERVAL_MS: ${LOG_FLUSH_INTERVAL_MS:-30}
+      LOG_MAX_PENDING_ROWS: ${LOG_MAX_PENDING_ROWS:-20000}
+      LOG_COPY_POOL_SIZE: ${LOG_COPY_POOL_SIZE:-5}
+      LOG_SUCCESS_REQUESTS: ${LOG_SUCCESS_REQUESTS:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   worker:
     build: .
     command: npm run worker
     environment:
-      DB_HOST: ${DB_HOST}
-      DB_PORT: ${DB_PORT}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_NAME}
-      DB_URL: ${DB_URL}
+      DB_HOST: ${DB_HOST:-postgres}
+      DB_PORT: ${DB_PORT:-5432}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-Logi}
+      DB_URL: ${DB_URL:-postgresql://postgres:postgres@postgres:5432/Logi}
     depends_on:
       postgres:
         condition: service_healthy
-  
+
   postgres:
     image: postgres:16-alpine
     deploy:
@@ -46,18 +46,18 @@ services:
           cpus: "1"
           memory: 1G
     environment:
-       POSTGRES_USER: ${DB_USER}
-       POSTGRES_PASSWORD: ${DB_PASSWORD}
-       POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-Logi}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d  ${DB_NAME}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-Logi}"]
       interval: 5s
       timeout: 5s
       retries: 5
-  
+
 volumes:
-    postgres_data: 
+  postgres_data:
