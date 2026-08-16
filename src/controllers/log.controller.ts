@@ -8,7 +8,7 @@ import {
 import { InsertLogType, RejectedLog } from "../types.js";
 import { aggregateLogs, getLogs } from "../services/log.service.js";
 import { parseAttributes } from "../utils/log-query.js";
-import { logBuffer, LogBufferFullError } from "../services/log-buffer.js";
+import { publishLogs } from "../rabbitmq/producer.js";
 import { ingestionMetrics } from "../services/ingestion-metrics.js";
 import { performance } from "node:perf_hooks";
 
@@ -53,15 +53,11 @@ export async function createLogs(req: Request, res: Response) {
   }
 
   try {
-    await logBuffer.add(accepted);
+    await publishLogs(accepted);
   } catch (error) {
     ingestionMetrics.recordRequest(performance.now() - requestStartedAt, false);
-    if (error instanceof LogBufferFullError) {
-      ingestionMetrics.recordRejectedRows(accepted.length);
-      return res.status(503).json({ error: error.message });
-    }
-    console.error("Failed to persist log batch:", error);
-    return res.status(500).json({ error: "Failed to persist logs" });
+    console.error("Failed to publish log batch:", error);
+    return res.status(503).json({ error: "Failed to enqueue logs" });
   }
 
   ingestionMetrics.recordRejectedRows(rejected.length);
