@@ -15,6 +15,13 @@
       "when": 1786384698636,
       "tag": "0001_perfect_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787011200000,
+      "tag": "0002_remove_attributes_gin",
+      "breakpoints": true
     }
   ]
 }
