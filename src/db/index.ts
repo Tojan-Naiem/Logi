@@ -5,7 +5,7 @@ import * as schema from "./schema.js";
 import { config } from "../config.js";
 
 const conn = postgres(config.db.url, {
-  max: 20,
+  max: 10,
   idle_timeout: 20,
   connect_timeout: 10,
 });

@@ -5,7 +5,9 @@ export const LOGS_QUEUE = "logs_queue";
 export const LOGS_ROUTING_KEY = "logs";
 
 let connection: ChannelModel | undefined;
-let producerChannel: ConfirmChannel | undefined;
+const PRODUCER_CHANNEL_COUNT = 2;
+let producerChannels: ConfirmChannel[] = [];
+let nextProducerChannel = 0;
 let consumerChannel: Channel | undefined;
 
 const RABBITMQ_URL =
@@ -19,34 +21,39 @@ function wait(ms: number) {
 }
 
 export async function connectRabbitMQ() {
-  if (connection && producerChannel && consumerChannel) return;
+  if (
+    connection &&
+    producerChannels.length === PRODUCER_CHANNEL_COUNT &&
+    consumerChannel
+  )
+    return;
 
   for (let attempt = 1; attempt <= MAX_CONNECTION_ATTEMPTS; attempt += 1) {
     let pendingConnection: ChannelModel | undefined;
 
     try {
       pendingConnection = await amqp.connect(RABBITMQ_URL);
-      const pendingProducerChannel =
-        await pendingConnection.createConfirmChannel();
+      const pendingProducerChannels = await Promise.all(
+        Array.from({ length: PRODUCER_CHANNEL_COUNT }, () =>
+          pendingConnection!.createConfirmChannel(),
+        ),
+      );
       const pendingConsumerChannel = await pendingConnection.createChannel();
+      const setupChannel = pendingProducerChannels[0];
 
-      await pendingProducerChannel.assertExchange(LOGS_EXCHANGE, "direct", {
+      await setupChannel.assertExchange(LOGS_EXCHANGE, "direct", {
         durable: true,
       });
-      await pendingProducerChannel.assertQueue(LOGS_QUEUE, {
+      await setupChannel.assertQueue(LOGS_QUEUE, {
         durable: true,
         arguments: { "x-dead-letter-exchange": "peril_dlx" },
       });
-      await pendingProducerChannel.bindQueue(
-        LOGS_QUEUE,
-        LOGS_EXCHANGE,
-        LOGS_ROUTING_KEY,
-      );
+      await setupChannel.bindQueue(LOGS_QUEUE, LOGS_EXCHANGE, LOGS_ROUTING_KEY);
 
       connection = pendingConnection;
-      producerChannel = pendingProducerChannel;
+      producerChannels = pendingProducerChannels;
+      nextProducerChannel = 0;
       consumerChannel = pendingConsumerChannel;
-      console.log("[RabbitMQ] Connected");
       return;
     } catch (error) {
       await pendingConnection?.close().catch(() => undefined);
@@ -57,17 +64,18 @@ export async function connectRabbitMQ() {
         INITIAL_RETRY_DELAY_MS * 2 ** (attempt - 1),
         MAX_RETRY_DELAY_MS,
       );
-      console.warn(
-        `[RabbitMQ] Connection attempt ${attempt}/${MAX_CONNECTION_ATTEMPTS} failed; retrying in ${retryDelay}ms`,
-      );
       await wait(retryDelay);
     }
   }
 }
 
 export function getProducerChannel(): ConfirmChannel {
-  if (!producerChannel) throw new Error("RabbitMQ producer is not connected");
-  return producerChannel;
+  if (producerChannels.length === 0)
+    throw new Error("RabbitMQ producer is not connected");
+
+  const channel = producerChannels[nextProducerChannel];
+  nextProducerChannel = (nextProducerChannel + 1) % producerChannels.length;
+  return channel;
 }
 
 export function getConsumerChannel(): Channel {

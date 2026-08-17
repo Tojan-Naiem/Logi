@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light" />
+    <title>Logi — Logs</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/dashboard.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">LOGI / OBSERVABILITY</p>
+          <h1>Live logs</h1>
+        </div>
+        <div class="connection"><span id="status-dot"></span><span id="status">Connecting</span></div>
+      </header>
+
+      <form id="filters" class="filters">
+        <label class="search">
+          <span>Search messages</span>
+          <input id="query" name="q" type="search" placeholder="Timeout, request ID, user…" />
+        </label>
+        <label>
+          <span>Service</span>
+          <input name="service" placeholder="All services" />
+        </label>
+        <label>
+          <span>Level</span>
+          <select name="level">
+            <option value="">All levels</option>
+            <option value="debug">Debug</option>
+            <option value="info">Info</option>
+            <option value="warn">Warning</option>
+            <option value="error">Error</option>
+          </select>
+        </label>
+        <label>
+          <span>Since</span>
+          <input name="since" type="datetime-local" />
+        </label>
+        <button type="submit">Apply filters</button>
+        <button type="button" class="secondary" id="clear">Clear</button>
+      </form>
+
+      <section class="panel" aria-live="polite">
+        <div class="panel-head">
+          <div><strong id="count">0 logs</strong><span id="updated">Not loaded yet</span></div>
+          <div class="actions">
+            <label class="auto"><input id="auto-refresh" type="checkbox" checked /> Auto refresh</label>
+            <button type="button" class="secondary compact" id="refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Level</th><th>Service</th><th>Message</th></tr></thead>
+            <tbody id="log-rows"></tbody>
+          </table>
+          <div id="empty" class="empty" hidden>No logs match these filters.</div>
+        </div>
+        <div class="footer"><button type="button" class="secondary" id="more" hidden>Load older logs</button></div>
+      </section>
+    </main>
+  </body>
+</html>

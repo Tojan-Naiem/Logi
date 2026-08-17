@@ -5,8 +5,8 @@ import { config } from "./config.js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { logRouter } from "./routes/log.routes.js";
-import { middlewareLogResponses } from "./middleware.js";
 import { connectRabbitMQ } from "./rabbitmq/connnection.js";
+import { fileURLToPath } from "node:url";
 
 async function main() {
   let isReady = false;
@@ -15,6 +15,7 @@ async function main() {
   await migrationClient.end();
   const app = express();
   app.use(express.json());
+  app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
   const PORT = 8080;
   await ensurePartition(30);
   await connectRabbitMQ();
@@ -24,7 +25,6 @@ async function main() {
     else res.status(503).send("not ready");
   });
 
-  app.use(middlewareLogResponses);
   app.use("/", logRouter);
   app.listen({ port: PORT, host: "0.0.0.0" }, () => {
     console.log("Server running");

@@ -1,20 +1,7 @@
 import { db } from "../index.js";
 import { logs, logsMinutely } from "../schema.js";
-import {
-  AggregateLogsParams,
-  InsertLogType,
-  LogQueryParams,
-} from "../../types.js";
+import { AggregateLogsParams, LogQueryParams } from "../../types.js";
 import { and, desc, eq, gte, ilike, lt, sql } from "drizzle-orm";
-
-export async function InsertLog(logsArray: InsertLogType[]) {
-  await db.insert(logs).values(
-    logsArray.map((log) => ({
-      ...log,
-      timestamp: new Date(log.timestamp),
-    })),
-  );
-}
 
 export async function findLogs(params: LogQueryParams) {
   const conditions = [];

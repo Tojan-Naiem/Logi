@@ -1,5 +1,6 @@
 import http from "k6/http";
 import { check } from "k6";
+import { Counter } from "k6/metrics";
 
 const BASE_URL = "http://localhost:8080";
 
@@ -7,8 +8,10 @@ const BASE_URL = "http://localhost:8080";
 // Test configuration
 // ------------------------------------------------------------
 
-const INGEST_VUS = 20;
+const INGEST_VUS = 150;
 const AGG_VUS = 1;
+const MAX_INGEST_VUS = 300;
+const acceptedLogs = new Counter("accepted_logs");
 
 // Batch size.
 // 100 logs/request × 150 requests/s = 15,000 logs/s.
@@ -41,16 +44,18 @@ export const options = {
       duration: INGEST_DURATION,
 
       preAllocatedVUs: INGEST_VUS,
-      maxVUs: 100,
+      maxVUs: MAX_INGEST_VUS,
 
       exec: "ingestion",
     },
 
     aggregation: {
-      executor: "constant-vus",
-
-      vus: AGG_VUS,
+      executor: "constant-arrival-rate",
+      rate: 1,
+      timeUnit: "1s",
       duration: INGEST_DURATION,
+      preAllocatedVUs: AGG_VUS,
+      maxVUs: 10,
 
       exec: "primaryAggregation",
 
@@ -66,6 +71,8 @@ export const options = {
     "http_req_failed{type:ingest}": [
       "rate==0",
     ],
+
+    dropped_iterations: ["count==0"],
 
     // ----------------------------------------------------------
     // Primary aggregation
@@ -87,7 +94,7 @@ export const options = {
 
 function makeLog(index) {
   return {
-    timestamp: "2026-08-11T11:00:00.000Z",
+    timestamp: new Date().toISOString(),
 
     level: index % 10 === 0 ? "error" : "info",
 
@@ -160,6 +167,14 @@ export function ingestion() {
       type: "ingest",
     }
   );
+
+  if (res.status === 200) {
+    try {
+      acceptedLogs.add(Number(res.json().accepted) || 0);
+    } catch {
+      // The response check records malformed success responses.
+    }
+  }
 }
 
 // ------------------------------------------------------------
@@ -215,12 +230,7 @@ export function primaryAggregation() {
 export function handleSummary(data) {
   const metrics = data.metrics;
 
-  const ingestRate =
-    metrics.http_reqs &&
-    metrics.http_reqs.values &&
-    metrics.http_reqs.values.rate
-      ? metrics.http_reqs.values.rate
-      : 0;
+  const acceptedCount = metrics.accepted_logs?.values?.count || 0;
 
   const aggregateP95 =
     metrics["http_req_duration{type:aggregate}"] &&
@@ -240,7 +250,8 @@ export function handleSummary(data) {
       ? metrics["http_req_failed{type:aggregate}"].values.rate
       : null;
 
-  const actualLogsPerSecond = ingestRate * BATCH_SIZE;
+  const actualLogsPerSecond = acceptedCount / 60;
+  const ingestRate = actualLogsPerSecond / BATCH_SIZE;
 
   const output = `
 ============================================================
