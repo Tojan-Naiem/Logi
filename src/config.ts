@@ -17,6 +17,7 @@ type DBConfig = {
 const migrationConfig = {
   migrationsFolder: "./src/db/migrations",
 };
+
 export const config: {
   db: DBConfig;
 } = {
