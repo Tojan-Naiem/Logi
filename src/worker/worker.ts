@@ -1,6 +1,11 @@
 import { aggregateLogsMinute } from "../db/queries/logsAggregation.js";
 import { connectRabbitMQ } from "../rabbitmq/connnection.js";
 import { startLogsConsumer } from "../rabbitmq/consumer.js";
+import {
+  flushRollups,
+  startRollupFlusher,
+  stopRollupFlusher,
+} from "./rollup-buffer.js";
 
 function getPreviousMinute() {
   const to = new Date();
@@ -16,6 +21,7 @@ function getPreviousMinute() {
 async function startAggregationWorker() {
   const run = async () => {
     try {
+      await flushRollups();
       const { from, to } = getPreviousMinute();
 
       await aggregateLogsMinute(from, to);
@@ -35,12 +41,28 @@ async function startAggregationWorker() {
 
 async function main() {
   await connectRabbitMQ();
+  startRollupFlusher();
   await startLogsConsumer();
 
   await startAggregationWorker();
 
   console.log("[Worker] Running");
 }
+
+async function shutdown(signal: string) {
+  console.log(`[Worker] ${signal}; flushing rollups`);
+
+  try {
+    await stopRollupFlusher();
+    process.exit(0);
+  } catch (error) {
+    console.error("[Worker] Final rollup flush failed:", error);
+    process.exit(1);
+  }
+}
+
+process.once("SIGTERM", () => void shutdown("SIGTERM"));
+process.once("SIGINT", () => void shutdown("SIGINT"));
 
 main().catch((err) => {
   console.error(err);

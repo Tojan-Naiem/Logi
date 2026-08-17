@@ -8,7 +8,7 @@ const BASE_URL = "http://localhost:8080";
 // Test configuration
 // ------------------------------------------------------------
 
-const INGEST_VUS = 150;
+const INGEST_VUS = 225;
 const AGG_VUS = 1;
 const MAX_INGEST_VUS = 300;
 const acceptedLogs = new Counter("accepted_logs");
@@ -71,6 +71,8 @@ export const options = {
     "http_req_failed{type:ingest}": [
       "rate==0",
     ],
+
+    accepted_logs: ["count>=900000"],
 
     dropped_iterations: ["count==0"],
 

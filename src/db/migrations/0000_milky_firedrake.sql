@@ -19,9 +19,4 @@ CREATE TABLE logs_default
 PARTITION OF logs DEFAULT;
 --> statement-breakpoint
 CREATE INDEX "logs_service_timestamp_idx" ON "logs" USING btree ("service","timestamp" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "logs_level_timestamp_idx" ON "logs" USING btree ("level","timestamp" DESC NULLS LAST);--> statement-breakpoint
-
-
-CREATE INDEX "logs_attributes_gin_idx"
-ON "logs"
-USING gin(attributes);
+CREATE INDEX "logs_level_timestamp_idx" ON "logs" USING btree ("level","timestamp" DESC NULLS LAST);

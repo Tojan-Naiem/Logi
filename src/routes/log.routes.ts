@@ -5,8 +5,9 @@ import {
   getLogsController,
 } from "../controllers/log.controller.js";
 
-export const logRouter = Router();
+export const ingestionRouter = Router();
+export const queryRouter = Router();
 
-logRouter.post("/logs", createLogs);
-logRouter.get("/logs", getLogsController);
-logRouter.get("/logs/aggregate", aggregateLogController);
+ingestionRouter.post("/logs", createLogs);
+queryRouter.get("/logs", getLogsController);
+queryRouter.get("/logs/aggregate", aggregateLogController);
