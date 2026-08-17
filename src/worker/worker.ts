@@ -1,4 +1,6 @@
 import { aggregateLogsMinute } from "../db/queries/logsAggregation.js";
+import { connectRabbitMQ } from "../rabbitmq/connnection.js";
+import { startLogsConsumer } from "../rabbitmq/consumer.js";
 
 function getPreviousMinute() {
   const to = new Date();
@@ -32,6 +34,9 @@ async function startAggregationWorker() {
 }
 
 async function main() {
+  await connectRabbitMQ();
+  await startLogsConsumer();
+
   await startAggregationWorker();
 
   console.log("[Worker] Running");
