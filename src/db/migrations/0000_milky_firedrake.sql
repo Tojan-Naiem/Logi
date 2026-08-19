@@ -17,6 +17,3 @@ FOR VALUES FROM ('2026-08-04') TO ('2026-08-05');
 
 CREATE TABLE logs_default
 PARTITION OF logs DEFAULT;
---> statement-breakpoint
-CREATE INDEX "logs_service_timestamp_idx" ON "logs" USING btree ("service","timestamp" DESC NULLS LAST);--> statement-breakpoint
-CREATE INDEX "logs_level_timestamp_idx" ON "logs" USING btree ("level","timestamp" DESC NULLS LAST);
