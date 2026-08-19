@@ -5,7 +5,7 @@ import { InsertLogType } from "../types.js";
 import { copyLogs } from "../db/queries/copyLogs.js";
 import { addRollupCounts } from "../worker/rollup-buffer.js";
 
-const MAX_BATCH_SIZE = 1_000;
+const MAX_BATCH_SIZE = 2_000;
 const MAX_WAIT_MS = 5;
 
 let pendingLogs: InsertLogType[] = [];
@@ -66,7 +66,7 @@ function scheduleFlush(channel: Channel) {
 export async function startLogsConsumer() {
   const channel = getConsumerChannel();
 
-  await channel.prefetch(50);
+  await channel.prefetch(200);
 
   await channel.consume(LOGS_QUEUE, async (message) => {
     if (!message) return;

@@ -1,5 +1,5 @@
 import http from "k6/http";
-import { check } from "k6";
+import { check, sleep } from "k6";
 import { Counter } from "k6/metrics";
 
 const BASE_URL = "http://localhost:8080";
@@ -8,22 +8,34 @@ const BASE_URL = "http://localhost:8080";
 // Test configuration
 // ------------------------------------------------------------
 
-const INGEST_VUS = 225;
 const AGG_VUS = 1;
-const MAX_INGEST_VUS = 300;
 const acceptedLogs = new Counter("accepted_logs");
+const consistencyPassed = new Counter("consistency_passed");
+const CONSISTENCY_CHECKS = 4;
+const CONSISTENCY_LOGS_PER_CHECK = 10;
+const CONSISTENCY_TIMEOUT_SECONDS = 20;
+const CONSISTENCY_RUN_ID = Date.now();
 
 // Batch size.
 // 100 logs/request × 150 requests/s = 15,000 logs/s.
-const BATCH_SIZE = 100;
+const BATCH_SIZE = Number(__ENV.BATCH_SIZE || 100);
 
 // Target ingestion rate.
-const TARGET_LOGS_PER_SECOND = 15000;
+const TARGET_LOGS_PER_SECOND = Number(__ENV.TARGET_LOGS_PER_SECOND || 15_000);
 
 // Each VU can generate multiple requests.
 // This is intentionally configured as a rate test rather than
 // relying on constant-VUs alone.
 const INGEST_REQUEST_RATE = TARGET_LOGS_PER_SECOND / BATCH_SIZE;
+
+// Keep enough VUs available for requests waiting on durable RabbitMQ confirms.
+// Both values remain overridable for experiments on slower machines.
+const INGEST_VUS = Number(
+  __ENV.INGEST_VUS || Math.max(300, Math.ceil(INGEST_REQUEST_RATE * 2)),
+);
+const MAX_INGEST_VUS = Number(
+  __ENV.MAX_INGEST_VUS || Math.max(500, Math.ceil(INGEST_REQUEST_RATE * 3.5)),
+);
 
 // Test duration.
 const INGEST_DURATION = "60s";
@@ -61,6 +73,15 @@ export const options = {
 
       startTime: "5s",
     },
+
+    consistency: {
+      executor: "per-vu-iterations",
+      vus: CONSISTENCY_CHECKS,
+      iterations: 1,
+      maxDuration: "30s",
+      exec: "consistencyProbe",
+      startTime: "10s",
+    },
   },
 
   thresholds: {
@@ -68,25 +89,25 @@ export const options = {
     // Ingestion
     // ----------------------------------------------------------
 
-    "http_req_failed{type:ingest}": [
-      "rate==0",
-    ],
+    "http_req_failed{type:ingest}": ["rate==0"],
 
-    accepted_logs: ["count>=900000"],
+    // Materialize the tagged duration submetric for handleSummary.
+    // This observational threshold always passes.
+    "http_req_duration{type:ingest}": ["p(95)>=0"],
+
+    accepted_logs: [`count>=${TARGET_LOGS_PER_SECOND * 60}`],
 
     dropped_iterations: ["count==0"],
+
+    consistency_passed: [`count==${CONSISTENCY_CHECKS}`],
 
     // ----------------------------------------------------------
     // Primary aggregation
     // ----------------------------------------------------------
 
-    "http_req_failed{type:aggregate}": [
-      "rate==0",
-    ],
+    "http_req_failed{type:aggregate}": ["rate==0"],
 
-    "http_req_duration{type:aggregate}": [
-      "p(95)<1000",
-    ],
+    "http_req_duration{type:aggregate}": ["p(95)<1000"],
   },
 };
 
@@ -111,7 +132,6 @@ function makeLog(index) {
     },
   };
 }
-
 
 function createBatch() {
   const logs = [];
@@ -141,11 +161,7 @@ const INGEST_PARAMS = {
 // ------------------------------------------------------------
 
 export function ingestion() {
-  const res = http.post(
-    `${BASE_URL}/logs`,
-    INGEST_PAYLOAD,
-    INGEST_PARAMS
-  );
+  const res = http.post(`${BASE_URL}/logs`, INGEST_PAYLOAD, INGEST_PARAMS);
 
   check(
     res,
@@ -156,10 +172,7 @@ export function ingestion() {
         try {
           const body = r.json();
 
-          return (
-            typeof body.accepted === "number" &&
-            body.accepted > 0
-          );
+          return typeof body.accepted === "number" && body.accepted > 0;
         } catch (e) {
           return false;
         }
@@ -167,7 +180,7 @@ export function ingestion() {
     },
     {
       type: "ingest",
-    }
+    },
   );
 
   if (res.status === 200) {
@@ -221,8 +234,89 @@ export function primaryAggregation() {
     },
     {
       type: "aggregate",
-    }
+    },
   );
+}
+
+// ------------------------------------------------------------
+// 3. CONSISTENCY / FRESHNESS
+// ------------------------------------------------------------
+
+export function consistencyProbe() {
+  const probeId = `${CONSISTENCY_RUN_ID}-${__VU}`;
+  const service = `k6-consistency-${probeId}`;
+  const timestamp = new Date();
+  const logs = Array.from(
+    { length: CONSISTENCY_LOGS_PER_CHECK },
+    (_, index) => ({
+      timestamp: timestamp.toISOString(),
+      level: "info",
+      service,
+      message: `consistency probe ${probeId}-${index}`,
+      attributes: { consistency_probe: probeId },
+    }),
+  );
+
+  const ingestResponse = http.post(
+    `${BASE_URL}/logs`,
+    JSON.stringify({ logs }),
+    {
+      headers: { "Content-Type": "application/json" },
+      tags: { type: "consistency_ingest" },
+    },
+  );
+
+  if (ingestResponse.status !== 200) {
+    check(ingestResponse, {
+      "consistency probe was durably accepted": () => false,
+    });
+    return;
+  }
+
+  const since = new Date(timestamp.getTime() - 60_000).toISOString();
+  const deadline = Date.now() + CONSISTENCY_TIMEOUT_SECONDS * 1_000;
+  let visible = false;
+
+  while (Date.now() < deadline) {
+    const until = new Date(Date.now() + 1_000).toISOString();
+    const url =
+      `${BASE_URL}/logs/aggregate` +
+      `?since=${encodeURIComponent(since)}` +
+      `&until=${encodeURIComponent(until)}` +
+      `&bucket=1m` +
+      `&group_by=service` +
+      `&service=${encodeURIComponent(service)}`;
+
+    const response = http.get(url, {
+      tags: { type: "consistency_query" },
+    });
+
+    if (response.status === 200) {
+      try {
+        const buckets = response.json().buckets;
+        const count = Array.isArray(buckets)
+          ? buckets.reduce(
+              (total, bucket) => total + Number(bucket.count || 0),
+              0,
+            )
+          : 0;
+
+        if (count >= CONSISTENCY_LOGS_PER_CHECK) {
+          visible = true;
+          consistencyPassed.add(1);
+          break;
+        }
+      } catch {
+        // Keep polling until the freshness deadline.
+      }
+    }
+
+    sleep(1);
+  }
+
+  check(null, {
+    "accepted logs became queryable within 20 seconds": () => visible,
+  });
 }
 
 // ------------------------------------------------------------
@@ -233,12 +327,17 @@ export function handleSummary(data) {
   const metrics = data.metrics;
 
   const acceptedCount = metrics.accepted_logs?.values?.count || 0;
+  const consistencyCount = metrics.consistency_passed?.values?.count || 0;
 
   const aggregateP95 =
     metrics["http_req_duration{type:aggregate}"] &&
     metrics["http_req_duration{type:aggregate}"].values
       ? metrics["http_req_duration{type:aggregate}"].values["p(95)"]
       : null;
+
+  const ingestDuration = metrics["http_req_duration{type:ingest}"]?.values;
+  const ingestP95 = ingestDuration?.["p(95)"] ?? null;
+  const ingestMax = ingestDuration?.max ?? null;
 
   const ingestFailed =
     metrics["http_req_failed{type:ingest}"] &&
@@ -270,22 +369,21 @@ Actual requests/sec:      ${ingestRate.toFixed(2)}
 Actual logs/sec:          ${actualLogsPerSecond.toFixed(2)}
 
 Ingestion failed rate:    ${
-    ingestFailed !== null
-      ? (ingestFailed * 100).toFixed(4) + "%"
-      : "N/A"
+    ingestFailed !== null ? (ingestFailed * 100).toFixed(4) + "%" : "N/A"
   }
 
-15k logs/sec target:      ${
-    actualLogsPerSecond >= TARGET_LOGS_PER_SECOND
-      ? "PASS"
-      : "FAIL"
+HTTP p95 latency:         ${
+    ingestP95 !== null ? ingestP95.toFixed(2) + " ms" : "N/A"
+  }
+HTTP max latency:         ${
+    ingestMax !== null ? ingestMax.toFixed(2) + " ms" : "N/A"
   }
 
-No failed ingestion:      ${
-    ingestFailed === 0
-      ? "PASS"
-      : "FAIL"
+Target logs/sec reached:  ${
+    actualLogsPerSecond >= TARGET_LOGS_PER_SECOND ? "PASS" : "FAIL"
   }
+
+No failed ingestion:      ${ingestFailed === 0 ? "PASS" : "FAIL"}
 
 
 PRIMARY AGGREGATION
@@ -296,36 +394,33 @@ Query:
   group_by=service
 
 p95:                      ${
-    aggregateP95 !== null
-      ? aggregateP95.toFixed(2) + " ms"
-      : "N/A"
+    aggregateP95 !== null ? aggregateP95.toFixed(2) + " ms" : "N/A"
   }
 
 Aggregation failed rate:  ${
-    aggregateFailed !== null
-      ? (aggregateFailed * 100).toFixed(4) + "%"
-      : "N/A"
+    aggregateFailed !== null ? (aggregateFailed * 100).toFixed(4) + "%" : "N/A"
   }
 
 p95 < 1 second:           ${
-    aggregateP95 !== null && aggregateP95 < 1000
-      ? "PASS"
-      : "FAIL"
+    aggregateP95 !== null && aggregateP95 < 1000 ? "PASS" : "FAIL"
   }
 
-No failed aggregation:   ${
-    aggregateFailed === 0
-      ? "PASS"
-      : "FAIL"
+No failed aggregation:   ${aggregateFailed === 0 ? "PASS" : "FAIL"}
+
+
+CONSISTENCY
+------------------------------------------------------------
+Queryable within 20s:    ${consistencyCount}/${CONSISTENCY_CHECKS}
+Freshness requirement:   ${
+    consistencyCount === CONSISTENCY_CHECKS ? "PASS" : "FAIL"
   }
 
 
 ============================================================
 `;
-  
+
   return {
     stdout: output,
-    "tests/results/performance-summary.json":
-      JSON.stringify(data, null, 2),
+    "tests/results/performance-summary.json": JSON.stringify(data, null, 2),
   };
 }
