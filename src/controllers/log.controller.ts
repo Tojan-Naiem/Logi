@@ -45,9 +45,10 @@ export async function createLogs(req: Request, res: Response) {
   try {
     await publishLogs(accepted);
   } catch (error) {
-    return res.status(503)
-    .set("Retry-After","1")
-    .json({ error: "Failed to enqueue logs" });
+    return res
+      .status(503)
+      .set("Retry-After", "1")
+      .json({ error: "Failed to enqueue logs" });
   }
 
   return res.status(200).json({

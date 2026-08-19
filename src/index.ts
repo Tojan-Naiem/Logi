@@ -29,20 +29,22 @@ async function main() {
   }
 
   if (handlesQueries) {
-    app.use(express.static(fileURLToPath(new URL("../public", import.meta.url))));
+    app.use(
+      express.static(fileURLToPath(new URL("../public", import.meta.url))),
+    );
     app.use("/", queryRouter);
   }
 
   app.get("/health", (_req, res) => res.status(200).send("ok"));
 
   const port = Number(process.env.PORT ?? 8080);
- const server = app.listen({ port, host: "127.0.0.1" }, () => {
-  console.log(`[${role}] Server running on ${port}`);
-});
+  const server = app.listen({ port, host: "127.0.0.1" }, () => {
+    console.log(`[${role}] Server running on ${port}`);
+  });
 
-server.keepAliveTimeout = 65_000;
-server.headersTimeout = 66_000;
-server.requestTimeout = 0;
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  server.requestTimeout = 0;
 }
 main().catch((err) => {
   console.error(err);
