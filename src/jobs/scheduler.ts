@@ -12,7 +12,7 @@ export function startPartitionScheduler() {
   });
 }
 
-export function startRetentionScheculer() {
+export function startRetentionScheduler() {
   cron.schedule("10 3 * * *", async () => {
     try {
       await ensureRetention();

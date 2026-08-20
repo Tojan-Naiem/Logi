@@ -16,8 +16,12 @@ async function runRetentionCleanup(retentionDays: number) {
   await dropExpiredPartitions(cutoff);
   await db.execute(
     sql`DELETE FROM logs_minutely
-            WHERE bucket < ${cutoff}`,
+            WHERE bucket_start < ${cutoff}`,
   );
+  await db.execute(
+  sql`DELETE FROM logs_default
+      WHERE timestamp < ${cutoff}`,
+);
 }
 
 function partitionDate(name: string): Date | null {
