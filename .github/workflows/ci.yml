@@ -35,3 +35,5 @@ jobs:
               run: npm ci
             - name: check format
               run: npm run format:check
+            - name: run lint
+              run: npm run lint
