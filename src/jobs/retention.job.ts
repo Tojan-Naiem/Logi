@@ -1,11 +1,15 @@
 import { sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 
-export async function ensureRetention() {
+export function validateRetentionDays() {
   const retentionDays = Number(process.env.LOG_RETENTION_DAYS ?? "30");
   if (!Number.isInteger(retentionDays) || retentionDays <= 0) {
     throw new Error("LOG_RETENTION_DAYS must be a positive integer");
   }
+  return retentionDays;
+}
+export async function ensureRetention() {
+  const retentionDays = validateRetentionDays();
   await runRetentionCleanup(retentionDays);
 }
 
@@ -19,9 +23,9 @@ async function runRetentionCleanup(retentionDays: number) {
             WHERE bucket_start < ${cutoff}`,
   );
   await db.execute(
-  sql`DELETE FROM logs_default
+    sql`DELETE FROM logs_default
       WHERE timestamp < ${cutoff}`,
-);
+  );
 }
 
 function partitionDate(name: string): Date | null {
