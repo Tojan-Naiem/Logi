@@ -18,6 +18,8 @@ jobs:
               run: npm ci
             - name: Run unit testing
               run: npm test
+            - name: Run api contract test
+              run: npm run test:contract
             
     styles:
         name: Style
