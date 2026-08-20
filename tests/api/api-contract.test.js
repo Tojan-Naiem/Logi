@@ -139,6 +139,9 @@ test("rejects malformed JSON and invalid top-level request structures", async ()
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   assert.equal(malformedResponse.status, 400);
+  assert.deepEqual(await malformedResponse.json(), {
+    error: "Malformed JSON body",
+  });
 
   for (const invalidBody of [{ log: validLog() }, { logs: "invalid" }, []]) {
     const { response, body } = await requestJson("/logs", {

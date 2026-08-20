@@ -5,13 +5,24 @@ import { config } from "./config.js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { ingestionRouter, queryRouter } from "./routes/log.routes.js";
-import { connectRabbitMQ } from "./rabbitmq/connnection.js";
+import { connectRabbitMQ, isRabbitMQReady } from "./rabbitmq/connnection.js";
 import { fileURLToPath } from "node:url";
 import {
   startPartitionScheduler,
   startRetentionScheduler,
 } from "./jobs/scheduler.js";
 import { validateRetentionDays } from "./jobs/retention.job.js";
+import { errorHandler } from "./middleware.js";
+import { db } from "./db/index.js";
+import { sql } from "drizzle-orm";
+async function isPostgresReady() {
+  try {
+    await db.execute(sql`SELECT 1`);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 async function main() {
   const role = process.env.APP_ROLE ?? "all";
@@ -43,7 +54,21 @@ async function main() {
     app.use("/", queryRouter);
   }
 
-  app.get("/health", (_req, res) => res.status(200).send("ok"));
+  app.get("/health", async (_req, res) => {
+    const postgresReady = await isPostgresReady();
+    const rabbitmqReady = !handlesIngestion || isRabbitMQReady();
+
+    const healthy = postgresReady && rabbitmqReady;
+
+    res.status(healthy ? 200 : 503).json({
+      status: healthy ? "healthy" : "unhealthy",
+      dependencies: {
+        postgres: postgresReady ? "up" : "down",
+        rabbitmq: rabbitmqReady ? "up" : "down",
+      },
+    });
+  });
+  app.use(errorHandler);
 
   const port = Number(process.env.PORT ?? 8080);
   const server = app.listen({ port, host: "127.0.0.1" }, () => {
