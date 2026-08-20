@@ -77,7 +77,7 @@ async function main() {
   });
   await waitUntilHealthy(8082);
 
-  start("nginx", ["-c", "/app/nginx.conf", "-g", "daemon off;"]);
+  start("nginx", ["-c", "/app/nginx/nginx.conf", "-g", "daemon off;"]);
 }
 
 process.once("SIGTERM", () => shutdown("SIGTERM"));
