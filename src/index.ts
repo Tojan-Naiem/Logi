@@ -7,6 +7,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { ingestionRouter, queryRouter } from "./routes/log.routes.js";
 import { connectRabbitMQ } from "./rabbitmq/connnection.js";
 import { fileURLToPath } from "node:url";
+import { startPartitionScheduler, startRetentionScheculer } from "./jobs/scheduler.js";
 
 async function main() {
   const role = process.env.APP_ROLE ?? "all";
@@ -24,6 +25,8 @@ async function main() {
   if (handlesIngestion) {
     app.use(express.json());
     await ensurePartition(30);
+    startPartitionScheduler();
+    startRetentionScheculer();
     await connectRabbitMQ();
     app.use("/", ingestionRouter);
   }
