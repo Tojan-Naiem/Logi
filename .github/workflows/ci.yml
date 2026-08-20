@@ -16,6 +16,8 @@ jobs:
                 node-version: 22
             - name: Install dependencies
               run: npm ci
+            - name: Run unit testing
+              run: npm test
             
     styles:
         name: Style
