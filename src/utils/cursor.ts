@@ -13,11 +13,12 @@ export function decodeCursor(cursor: string) {
     throw new ValidationError("invalid or malformed cursor");
   }
 
+  const data = parsed as Record<string, unknown> | null;
   if (
     typeof parsed !== "object" ||
     parsed === null ||
-    typeof (parsed as any).timestamp !== "string" ||
-    typeof (parsed as any).id !== "number"
+    typeof data?.timestamp !== "string" ||
+    typeof data.id !== "number"
   ) {
     throw new ValidationError("invalid or malformed cursor");
   }

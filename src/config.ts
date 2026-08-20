@@ -8,7 +8,6 @@ function envOrThrow(key: string): string {
   return value;
 }
 
-type APIConfig = {};
 type DBConfig = {
   url: string;
   migrationConfig: MigrationConfig;
