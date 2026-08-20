@@ -32,7 +32,6 @@ export async function ensurePartition(daysAhead: number) {
       await createNextPartition(date);
     } catch (err) {
       console.error(`Failed creating partition for ${formatDate(date)}`, err);
-      i;
     }
   }
 }

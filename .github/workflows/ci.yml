@@ -18,6 +18,7 @@ jobs:
               run: npm ci
             - name: Run unit testing
               run: npm test
+      
             
     styles:
         name: Style
@@ -33,3 +34,5 @@ jobs:
               run: npm ci
             - name: check format
               run: npm run format:check
+            - name: run lint
+              run: npm run lint

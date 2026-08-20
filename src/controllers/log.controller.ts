@@ -44,7 +44,7 @@ export async function createLogs(req: Request, res: Response) {
 
   try {
     await publishLogs(accepted);
-  } catch (error) {
+  } catch {
     return res
       .status(503)
       .set("Retry-After", "1")
