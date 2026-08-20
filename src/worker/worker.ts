@@ -34,8 +34,6 @@ async function startAggregationWorker() {
     }
   };
 
-  await run();
-
   setInterval(run, 60_000);
 }
 

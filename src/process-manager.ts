@@ -68,14 +68,14 @@ async function main() {
     APP_ROLE: "ingestion",
     PORT: "8081",
   });
-  await waitUntilHealthy(8081);
 
   start(process.execPath, [serverScript], {
     ...process.env,
     APP_ROLE: "query",
     PORT: "8082",
   });
-  await waitUntilHealthy(8082);
+
+  await Promise.all([waitUntilHealthy(8081), waitUntilHealthy(8082)]);
 
   start("nginx", ["-c", "/app/nginx/nginx.conf", "-g", "daemon off;"]);
 }

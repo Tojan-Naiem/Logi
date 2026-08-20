@@ -11,10 +11,7 @@ import {
   startPartitionScheduler,
   startRetentionScheduler,
 } from "./jobs/scheduler.js";
-import {
-  ensureRetention,
-  validateRetentionDays,
-} from "./jobs/retention.job.js";
+import { validateRetentionDays } from "./jobs/retention.job.js";
 
 async function main() {
   const role = process.env.APP_ROLE ?? "all";
@@ -32,10 +29,7 @@ async function main() {
   if (handlesIngestion) {
     app.use(express.json());
     validateRetentionDays();
-    await ensurePartition(30);
-    void ensureRetention().catch((error) => {
-      console.error("Initial retention cleanup failed:", error);
-    });
+    await ensurePartition(0);
     startPartitionScheduler();
     startRetentionScheduler();
     await connectRabbitMQ();

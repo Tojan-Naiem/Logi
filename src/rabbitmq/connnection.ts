@@ -12,7 +12,7 @@ let consumerChannel: Channel | undefined;
 
 const RABBITMQ_URL =
   process.env.RABBITMQ_URL ?? "amqp://guest:guest@rabbitmq:5672";
-const MAX_CONNECTION_ATTEMPTS = 30;
+const MAX_CONNECTION_ATTEMPTS = 6;
 const INITIAL_RETRY_DELAY_MS = 500;
 const MAX_RETRY_DELAY_MS = 5_000;
 
@@ -57,6 +57,11 @@ export async function connectRabbitMQ() {
       return;
     } catch (error) {
       await pendingConnection?.close().catch(() => undefined);
+
+      console.error(
+        `[RabbitMQ] Connection attempt ${attempt}/${MAX_CONNECTION_ATTEMPTS} failed:`,
+        error,
+      );
 
       if (attempt === MAX_CONNECTION_ATTEMPTS) throw error;
 
