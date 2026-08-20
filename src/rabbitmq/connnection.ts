@@ -9,6 +9,7 @@ const PRODUCER_CHANNEL_COUNT = 2;
 let producerChannels: ConfirmChannel[] = [];
 let nextProducerChannel = 0;
 let consumerChannel: Channel | undefined;
+let rabbitMQReady = false;
 
 const RABBITMQ_URL =
   process.env.RABBITMQ_URL ?? "amqp://guest:guest@rabbitmq:5672";
@@ -50,10 +51,26 @@ export async function connectRabbitMQ() {
       });
       await setupChannel.bindQueue(LOGS_QUEUE, LOGS_EXCHANGE, LOGS_ROUTING_KEY);
 
+      pendingConnection.once("close", () => {
+        rabbitMQReady = false;
+      });
+      pendingConnection.on("error", () => {
+        rabbitMQReady = false;
+      });
+      for (const channel of [
+        ...pendingProducerChannels,
+        pendingConsumerChannel,
+      ]) {
+        channel.once("close", () => {
+          rabbitMQReady = false;
+        });
+      }
+
       connection = pendingConnection;
       producerChannels = pendingProducerChannels;
       nextProducerChannel = 0;
       consumerChannel = pendingConsumerChannel;
+      rabbitMQReady = true;
       return;
     } catch (error) {
       await pendingConnection?.close().catch(() => undefined);
@@ -72,6 +89,10 @@ export async function connectRabbitMQ() {
       await wait(retryDelay);
     }
   }
+}
+
+export function isRabbitMQReady(): boolean {
+  return rabbitMQReady;
 }
 
 export function getProducerChannel(): ConfirmChannel {
