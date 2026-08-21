@@ -8,7 +8,7 @@ import {
 import { InsertLogType, RejectedLog } from "../types.js";
 import { aggregateLogs, getLogs } from "../services/log.service.js";
 import { parseAttributes } from "../utils/log-query.js";
-import { publishLogs } from "../rabbitmq/producer.js";
+import { logBuffer, LogBufferFullError } from "../services/log-buffer.js";
 
 export async function createLogs(req: Request, res: Response) {
   const batch = getLogBatch(req.body);
@@ -43,12 +43,15 @@ export async function createLogs(req: Request, res: Response) {
   }
 
   try {
-    await publishLogs(accepted);
-  } catch {
+    await logBuffer.add(accepted);
+  } catch (error) {
+    if (!(error instanceof LogBufferFullError)) {
+      console.error("Failed to persist log batch:", error);
+    }
     return res
       .status(503)
       .set("Retry-After", "1")
-      .json({ error: "Failed to enqueue logs" });
+      .json({ error: "Failed to persist logs" });
   }
 
   return res.status(200).json({
