@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { BadRequestError, NotFoundError } from "./errors/http-errors.js";
+import { BadRequestError, NotFoundError } from "../errors/http-errors.js";
 
 export function middlewareLogResponses(
   req: Request,

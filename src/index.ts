@@ -11,10 +11,11 @@ import {
   startRetentionScheduler,
 } from "./jobs/scheduler.js";
 import { validateRetentionDays } from "./jobs/retention.job.js";
-import { errorHandler } from "./middleware.js";
+import { errorHandler } from "./middlewares/req-err.middleware.js";
 import { db } from "./db/index.js";
 import { sql } from "drizzle-orm";
 import { startRollupFlusher } from "./worker/rollup-buffer.js";
+import { seedLoadGeneratorKey } from "./services/api-key.service.js";
 async function isPostgresReady() {
   try {
     await db.execute(sql`SELECT 1`);
@@ -33,6 +34,7 @@ async function main() {
     const migrationClient = postgres(config.db.url, { max: 1 });
     await migrate(drizzle(migrationClient), config.db.migrationConfig);
     await migrationClient.end();
+    await seedLoadGeneratorKey();
   }
 
   const app = express();
