@@ -1,8 +1,8 @@
 import http from "k6/http";
 import { check, sleep } from "k6";
-import { Counter } from "k6/metrics";
+import { Counter, Gauge } from "k6/metrics";
 
-const BASE_URL = "http://localhost:8080";
+const BASE_URL = __ENV.BASE_URL || "http://localhost:8080";
 
 // ------------------------------------------------------------
 // Test configuration
@@ -11,10 +11,16 @@ const BASE_URL = "http://localhost:8080";
 const AGG_VUS = 1;
 const acceptedLogs = new Counter("accepted_logs");
 const consistencyPassed = new Counter("consistency_passed");
+const drainPassed = new Counter("drain_passed");
+const drainVisibleLogs = new Gauge("drain_visible_logs");
 const CONSISTENCY_CHECKS = 4;
 const CONSISTENCY_LOGS_PER_CHECK = 10;
 const CONSISTENCY_TIMEOUT_SECONDS = 20;
 const CONSISTENCY_RUN_ID = Date.now();
+const RUN_ID = __ENV.RUN_ID || "local-performance";
+const LOAD_SERVICE = `k6-load-${RUN_ID}`;
+const LOAD_STARTED_AT = new Date(Date.now() - 60_000).toISOString();
+const DRAIN_TIMEOUT_SECONDS = Number(__ENV.DRAIN_TIMEOUT_SECONDS || 30);
 
 // Batch size.
 // 100 logs/request × 150 requests/s = 15,000 logs/s.
@@ -38,7 +44,9 @@ const MAX_INGEST_VUS = Number(
 );
 
 // Test duration.
-const INGEST_DURATION = "60s";
+const INGEST_DURATION_SECONDS = Number(__ENV.INGEST_DURATION_SECONDS || 60);
+const INGEST_DURATION = `${INGEST_DURATION_SECONDS}s`;
+const EXPECTED_LOGS = TARGET_LOGS_PER_SECOND * INGEST_DURATION_SECONDS;
 
 // ------------------------------------------------------------
 // Test scenarios
@@ -82,6 +90,15 @@ export const options = {
       exec: "consistencyProbe",
       startTime: "10s",
     },
+
+    post_load_drain: {
+      executor: "per-vu-iterations",
+      vus: 1,
+      iterations: 1,
+      maxDuration: `${DRAIN_TIMEOUT_SECONDS + 5}s`,
+      exec: "postLoadDrain",
+      startTime: `${INGEST_DURATION_SECONDS + 5}s`,
+    },
   },
 
   thresholds: {
@@ -95,11 +112,13 @@ export const options = {
     // This observational threshold always passes.
     "http_req_duration{type:ingest}": ["p(95)>=0"],
 
-    accepted_logs: [`count>=${TARGET_LOGS_PER_SECOND * 60}`],
+    accepted_logs: [`count>=${EXPECTED_LOGS}`],
 
     dropped_iterations: ["count==0"],
 
     consistency_passed: [`count==${CONSISTENCY_CHECKS}`],
+
+    drain_passed: ["count==1"],
 
     // ----------------------------------------------------------
     // Primary aggregation
@@ -121,7 +140,7 @@ function makeLog(index) {
 
     level: index % 10 === 0 ? "error" : "info",
 
-    service: `service-${index % 10}`,
+    service: LOAD_SERVICE,
 
     message: `load test log ${index}`,
 
@@ -197,21 +216,14 @@ export function ingestion() {
 // ------------------------------------------------------------
 
 export function primaryAggregation() {
-  const now = new Date();
-
-  // Look back far enough to include the existing dataset.
-  const since = "2026-08-01T00:00:00.000Z";
-
-  // Use current time as the upper bound so newly ingested
-  // records become part of the query.
-  const until = now.toISOString();
+  const until = new Date(Date.now() + 60_000).toISOString();
 
   const url =
     `${BASE_URL}/logs/aggregate` +
-    `?since=${encodeURIComponent(since)}` +
+    `?service=${encodeURIComponent(LOAD_SERVICE)}` +
+    `&since=${encodeURIComponent(LOAD_STARTED_AT)}` +
     `&until=${encodeURIComponent(until)}` +
-    `&bucket=1h` +
-    `&group_by=service`;
+    `&bucket=1m`;
 
   const res = http.get(url, {
     tags: {
@@ -236,6 +248,52 @@ export function primaryAggregation() {
       type: "aggregate",
     },
   );
+}
+
+// ------------------------------------------------------------
+// 4. COMPLETE POST-LOAD DRAIN
+// ------------------------------------------------------------
+
+export function postLoadDrain() {
+  const deadline = Date.now() + DRAIN_TIMEOUT_SECONDS * 1_000;
+  let visibleLogs = 0;
+
+  while (Date.now() < deadline) {
+    const until = new Date(Date.now() + 60_000).toISOString();
+    const url =
+      `${BASE_URL}/logs/aggregate` +
+      `?service=${encodeURIComponent(LOAD_SERVICE)}` +
+      `&since=${encodeURIComponent(LOAD_STARTED_AT)}` +
+      `&until=${encodeURIComponent(until)}` +
+      `&bucket=1d`;
+    const response = http.get(url, { tags: { type: "drain" } });
+
+    if (response.status === 200) {
+      try {
+        const buckets = response.json().buckets;
+        visibleLogs = Array.isArray(buckets)
+          ? buckets.reduce(
+              (total, bucket) => total + Number(bucket.count || 0),
+              0,
+            )
+          : 0;
+        drainVisibleLogs.add(visibleLogs);
+        if (visibleLogs >= EXPECTED_LOGS) {
+          drainPassed.add(1);
+          break;
+        }
+      } catch {
+        // Keep polling until the drain deadline.
+      }
+    }
+
+    sleep(0.25);
+  }
+
+  check(null, {
+    "all accepted load logs became queryable within drain window": () =>
+      visibleLogs >= EXPECTED_LOGS,
+  });
 }
 
 // ------------------------------------------------------------
@@ -328,6 +386,8 @@ export function handleSummary(data) {
 
   const acceptedCount = metrics.accepted_logs?.values?.count || 0;
   const consistencyCount = metrics.consistency_passed?.values?.count || 0;
+  const drainCount = metrics.drain_passed?.values?.count || 0;
+  const visibleCount = metrics.drain_visible_logs?.values?.value || 0;
 
   const aggregateP95 =
     metrics["http_req_duration{type:aggregate}"] &&
@@ -351,7 +411,7 @@ export function handleSummary(data) {
       ? metrics["http_req_failed{type:aggregate}"].values.rate
       : null;
 
-  const actualLogsPerSecond = acceptedCount / 60;
+  const actualLogsPerSecond = acceptedCount / INGEST_DURATION_SECONDS;
   const ingestRate = actualLogsPerSecond / BATCH_SIZE;
 
   const output = `
@@ -390,8 +450,8 @@ PRIMARY AGGREGATION
 ------------------------------------------------------------
 Query:
   /logs/aggregate
-  bucket=1h
-  group_by=service
+  service=${LOAD_SERVICE}
+  bucket=1m
 
 p95:                      ${
     aggregateP95 !== null ? aggregateP95.toFixed(2) + " ms" : "N/A"
@@ -413,6 +473,12 @@ CONSISTENCY
 Queryable within 20s:    ${consistencyCount}/${CONSISTENCY_CHECKS}
 Freshness requirement:   ${
     consistencyCount === CONSISTENCY_CHECKS ? "PASS" : "FAIL"
+  }
+
+Complete load visible:   ${visibleCount}/${acceptedCount}
+Drain window:            ${DRAIN_TIMEOUT_SECONDS}s
+Complete drain:          ${
+    drainCount === 1 && visibleCount >= acceptedCount ? "PASS" : "FAIL"
   }
 
 
