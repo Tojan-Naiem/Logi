@@ -2,3 +2,5 @@ node_modules/
 dist/
 .env
 .load-generator.compose.override.yml
+benchmark-result.json
+results/

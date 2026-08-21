@@ -66,7 +66,7 @@ function scheduleFlush(channel: Channel) {
 export async function startLogsConsumer() {
   const channel = getConsumerChannel();
 
-  await channel.prefetch(200);
+  await channel.prefetch(20);
 
   await channel.consume(LOGS_QUEUE, async (message) => {
     if (!message) return;

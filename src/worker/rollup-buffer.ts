@@ -4,7 +4,7 @@ import { db } from "../db/index.js";
 import { logsMinutely } from "../db/schema.js";
 import type { InsertLogType } from "../types.js";
 
-const ROLLUP_FLUSH_INTERVAL_MS = 2_000;
+const ROLLUP_FLUSH_INTERVAL_MS = 500;
 
 type RollupCount = {
   bucketStart: Date;
