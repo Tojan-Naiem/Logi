@@ -12,7 +12,8 @@
     "lint": "eslint src",
     "test": "npm run build && node --test --experimental-test-isolation=none tests/unit/*.test.js",
     "test:contract": "node --test tests/api/*.test.js",
-    "worker": "tsx src/worker/worker.ts"
+    "worker": "tsx src/worker/worker.ts",
+    "test:smoke": "node --test tests/api/smoke.test.js"
   },
   "author": "",
   "license": "ISC",
