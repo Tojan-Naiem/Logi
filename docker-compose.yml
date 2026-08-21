@@ -15,29 +15,12 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       DB_NAME: ${DB_NAME:-Logi}
       DB_URL: ${DB_URL:-postgresql://postgres:postgres@postgres:5432/Logi}
-      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
       LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-30}
+      LOG_BATCH_MAX_SIZE: ${LOG_BATCH_MAX_SIZE:-6000}
+      LOG_FLUSH_INTERVAL_MS: ${LOG_FLUSH_INTERVAL_MS:-10}
+      LOG_MAX_PENDING_ROWS: ${LOG_MAX_PENDING_ROWS:-200000}
     depends_on:
       postgres:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-
-  worker:
-    build: .
-    command: npm run worker
-    environment:
-      DB_HOST: ${DB_HOST:-postgres}
-      DB_PORT: ${DB_PORT:-5432}
-      DB_USER: ${DB_USER:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:-postgres}
-      DB_NAME: ${DB_NAME:-Logi}
-      DB_URL: ${DB_URL:-postgresql://postgres:postgres@postgres:5432/Logi}
-      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@rabbitmq:5672}
-    depends_on:
-      postgres:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
 
   postgres:
@@ -56,28 +39,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-Logi}"]
+      test:
+        ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-Logi}"]
       interval: 1s
       timeout: 3s
       retries: 20
 
-  rabbitmq:
-    image: rabbitmq:3-alpine
-    ports:
-      - "5672:5672"
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-guest}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-guest}
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 1s
-      timeout: 3s
-      retries: 30
-      start_period: 3s
-
 volumes:
   postgres_data:
-  rabbitmq_data:

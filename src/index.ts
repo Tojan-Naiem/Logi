@@ -5,7 +5,6 @@ import { config } from "./config.js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { ingestionRouter, queryRouter } from "./routes/log.routes.js";
-import { connectRabbitMQ, isRabbitMQReady } from "./rabbitmq/connnection.js";
 import { fileURLToPath } from "node:url";
 import {
   startPartitionScheduler,
@@ -15,6 +14,7 @@ import { validateRetentionDays } from "./jobs/retention.job.js";
 import { errorHandler } from "./middleware.js";
 import { db } from "./db/index.js";
 import { sql } from "drizzle-orm";
+import { startRollupFlusher } from "./worker/rollup-buffer.js";
 async function isPostgresReady() {
   try {
     await db.execute(sql`SELECT 1`);
@@ -43,7 +43,7 @@ async function main() {
     await ensurePartition(0);
     startPartitionScheduler();
     startRetentionScheduler();
-    await connectRabbitMQ();
+    startRollupFlusher();
     app.use("/", ingestionRouter);
   }
 
@@ -56,15 +56,12 @@ async function main() {
 
   app.get("/health", async (_req, res) => {
     const postgresReady = await isPostgresReady();
-    const rabbitmqReady = !handlesIngestion || isRabbitMQReady();
-
-    const healthy = postgresReady && rabbitmqReady;
+    const healthy = postgresReady;
 
     res.status(healthy ? 200 : 503).json({
       status: healthy ? "healthy" : "unhealthy",
       dependencies: {
         postgres: postgresReady ? "up" : "down",
-        rabbitmq: rabbitmqReady ? "up" : "down",
       },
     });
   });
