@@ -19,6 +19,8 @@ services:
       LOG_BATCH_MAX_SIZE: ${LOG_BATCH_MAX_SIZE:-6000}
       LOG_FLUSH_INTERVAL_MS: ${LOG_FLUSH_INTERVAL_MS:-10}
       LOG_MAX_PENDING_ROWS: ${LOG_MAX_PENDING_ROWS:-200000}
+      AUTH_ENABLED: ${AUTH_ENABLED:-false}
+      LOADGEN_API_KEY: ${LOADGEN_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

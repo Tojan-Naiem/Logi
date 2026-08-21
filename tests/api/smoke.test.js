@@ -6,6 +6,8 @@ const BASE_URL = process.env.BASE_URL ?? "http://localhost:8080";
 const REQUEST_TIMEOUT_MS = 5_000;
 const STARTUP_TIMEOUT_MS = 30_000;
 const PERSISTENCE_TIMEOUT_MS = 20_000;
+const AUTH_ENABLED = process.env.AUTH_ENABLED === "true";
+const LOADGEN_API_KEY = process.env.LOADGEN_API_KEY;
 
 const smokeId = randomUUID();
 const service = `smoke-${smokeId}`;
@@ -13,9 +15,21 @@ const timestamp = new Date(Date.now() - 60_000);
 const since = new Date(timestamp.getTime() - 60_000).toISOString();
 const until = new Date(timestamp.getTime() + 60_000).toISOString();
 
-async function request(path, options) {
+function authHeaders() {
+  if (!AUTH_ENABLED) return {};
+
+  return {
+    authorization: `Bearer ${LOADGEN_API_KEY}`,
+  };
+}
+
+async function request(path, options = {}, authenticate = true) {
   return fetch(`${BASE_URL}${path}`, {
     ...options,
+    headers: {
+      ...(authenticate ? authHeaders() : {}),
+      ...options.headers,
+    },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 }
@@ -38,9 +52,35 @@ before(async () => {
 });
 
 test("GET /health", async () => {
-  const response = await request("/health");
+  const response = await request("/health", {}, false);
 
   assert.equal(response.status, 200);
+});
+
+test("authentication configuration preserves the required API contract", async () => {
+  if (AUTH_ENABLED) {
+    assert.ok(LOADGEN_API_KEY, "LOADGEN_API_KEY is required by this smoke run");
+
+    const missing = await request("/logs", {}, false);
+    assert.equal(missing.status, 401);
+    assert.equal(typeof (await missing.json()).error, "string");
+
+    const invalid = await request(
+      "/logs",
+      { headers: { authorization: "Bearer invalid-smoke-test-key" } },
+      false,
+    );
+    assert.equal(invalid.status, 401);
+    assert.equal(typeof (await invalid.json()).error, "string");
+    return;
+  }
+
+  const ignored = await request(
+    "/logs?limit=1",
+    { headers: { authorization: "Bearer unrecognised-key" } },
+    false,
+  );
+  assert.equal(ignored.status, 200);
 });
 
 test("POST /logs", async () => {

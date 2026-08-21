@@ -1,6 +1,6 @@
 {
   "tool": "@foothill/logs-benchmark",
-  "generatedAt": "2026-08-21T18:47:25.786Z",
+  "generatedAt": "2026-08-21T19:05:04.275Z",
   "mode": "compose",
   "endpoint": "http://127.0.0.1:8080",
   "durationScale": 1,
@@ -17,8 +17,8 @@
     "memorySufficient": true
   },
   "machineSpeed": {
-    "workUnitsPerSecond": 27.362276541408246,
-    "factor": 0.5261976257963125
+    "workUnitsPerSecond": 25.875452820424357,
+    "factor": 0.49760486193123765
   },
   "correctness": {
     "passed": 15,
@@ -121,68 +121,68 @@
     {
       "scenario": "load",
       "status": "completed",
-      "logsPerSecond": 13835,
+      "logsPerSecond": 10915,
       "errorRate": 0,
-      "latencyP95Ms": 1169.497721899998,
-      "aggregateP95Ms": 43,
-      "readAfterWriteSuccessRate": 0.28444444444444444,
+      "latencyP95Ms": 3418.2100326499994,
+      "aggregateP95Ms": 53,
+      "readAfterWriteSuccessRate": 0.25466666666666665,
       "thresholdPassed": false,
       "consistencyPassed": true,
-      "acceptedRecords": 1660200,
-      "visibleRecords": 1660200,
+      "acceptedRecords": 1309800,
+      "visibleRecords": 1309800,
       "offeredLogsPerSecond": 15000,
-      "droppedIterations": 1397,
+      "droppedIterations": 4901,
       "generatorLimited": true,
       "serviceLimited": false
     },
     {
       "scenario": "stress",
       "status": "completed",
-      "logsPerSecond": 18728.666666666668,
+      "logsPerSecond": 17616,
       "errorRate": 0,
-      "latencyP95Ms": 4243.629981599995,
-      "aggregateP95Ms": 94.89999999999986,
-      "readAfterWriteSuccessRate": 0.14094775212636695,
+      "latencyP95Ms": 3782.4177099499952,
+      "aggregateP95Ms": 81.10000000000002,
+      "readAfterWriteSuccessRate": 0.12588310854206808,
       "thresholdPassed": false,
       "consistencyPassed": true,
-      "acceptedRecords": 2809300,
-      "visibleRecords": 2809300,
+      "acceptedRecords": 2642400,
+      "visibleRecords": 2642400,
       "offeredLogsPerSecond": 21000,
-      "droppedIterations": 3406,
+      "droppedIterations": 5075,
       "generatorLimited": true,
       "serviceLimited": false
     },
     {
       "scenario": "spike",
       "status": "completed",
-      "logsPerSecond": 14214,
+      "logsPerSecond": 15159,
       "errorRate": 0,
-      "latencyP95Ms": 7580.943426949992,
-      "aggregateP95Ms": 156.04999999999995,
-      "readAfterWriteSuccessRate": 0.07990867579908675,
-      "thresholdPassed": false,
+      "latencyP95Ms": 940.8692217999987,
+      "aggregateP95Ms": 41,
+      "readAfterWriteSuccessRate": 0.2779623477297896,
+      "thresholdPassed": true,
       "consistencyPassed": true,
-      "acceptedRecords": 1421400,
-      "visibleRecords": 1421400,
+      "acceptedRecords": 1515900,
+      "visibleRecords": 1515900,
       "offeredLogsPerSecond": 15375,
-      "droppedIterations": 1160,
+      "droppedIterations": 215,
       "generatorLimited": true,
       "serviceLimited": false
     },
     {
       "scenario": "breakpoint",
       "status": "completed",
-      "logsPerSecond": 20545,
+      "logsPerSecond": 20500.833333333332,
       "errorRate": 0,
-      "latencyP95Ms": 6203.328466399996,
-      "aggregateP95Ms": 71.04999999999995,
-      "readAfterWriteSuccessRate": 0.09439200444197668,
+      "latencyP95Ms": 7099.635449,
+      "aggregateP95Ms": 80,
+      "readAfterWriteSuccessRate": 0.06674984404242046,
       "thresholdPassed": false,
       "consistencyPassed": true,
-      "acceptedRecords": 2465400,
-      "visibleRecords": 2465400,
+      "acceptedRecords": 2460100,
+      "visibleRecords": 2460100,
       "offeredLogsPerSecond": 24375,
-      "droppedIterations": 4595,
+      "droppedIterations": 4647,
       "generatorLimited": true,
       "serviceLimited": false
     }
@@ -192,7 +192,7 @@
     "eligibility": {
       "eligible": true
     },
-    "score": 82.67266666666667,
+    "score": 78.59933333333333,
     "maximumScore": 100,
     "correctness": {
       "points": 15,
@@ -204,26 +204,26 @@
       }
     },
     "performance": {
-      "points": 33.44666666666667,
+      "points": 29.55333333333333,
       "maximum": 50,
-      "percentage": 66.89333333333335,
+      "percentage": 59.10666666666666,
       "components": {
-        "throughput": 0.36893333333333334,
+        "throughput": 0.2910666666666667,
         "errors": 0.3,
         "latency": 0,
         "sustainedBonus": 0
       }
     },
     "queries": {
-      "points": 14.226,
+      "points": 14.046,
       "maximum": 15,
-      "percentage": 94.84,
+      "percentage": 93.64,
       "components": {
-        "aggregateLatency": 0.914,
+        "aggregateLatency": 0.894,
         "eventualConsistencyPassedScenarios": 4,
         "eventualConsistencyTotalScenarios": 4,
         "eventualConsistencyPoints": 6,
-        "readAfterWrite": 0.28444444444444444
+        "readAfterWrite": 0.25466666666666665
       }
     },
     "reliability": {
@@ -237,7 +237,7 @@
     },
     "calculation": {
       "correctnessRatio": 1,
-      "uncappedScore": 82.67266666666667,
+      "uncappedScore": 78.59933333333333,
       "appliedCap": null
     }
   }

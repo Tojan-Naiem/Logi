@@ -46,5 +46,16 @@ export const logsMinutely = pgTable(
     }),
   ],
 );
+export const apiKeys = pgTable("api_keys", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  name: text("name").notNull().unique(),
+  keyHash: text("key_hash").notNull().unique(),
+  scopes: text("scopes").array().notNull(),
+  createdAt: timestamp("created_at", {
+    withTimezone: true,
+  })
+    .defaultNow()
+    .notNull(),
+});
 
 export type NewLog = typeof logs.$inferInsert;
