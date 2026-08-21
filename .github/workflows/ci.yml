@@ -1,38 +1,87 @@
 name: ci
-on: 
-    pull_request:
-     branches: [main]
+on:
+  pull_request:
+    branches: [main]
 jobs:
-    tests:
-        name: Tests
-        runs-on: ubuntu-latest
-        steps:
-            - name: Check out code
-              uses: actions/checkout@v6
-            
-            - name: Set up Node
-              uses: actions/setup-node@v5
-              with:
-                node-version: 22
-            - name: Install dependencies
-              run: npm ci
-            - name: Run unit testing
-              run: npm test
-      
-            
-    styles:
-        name: Style
-        runs-on: ubuntu-latest
-        steps:
-            - name: Check out code
-              uses: actions/checkout@v6
-            - name: Set up Node
-              uses: actions/setup-node@v5
-              with:
-                node-version: 22
-            - name: Install dependencies
-              run: npm ci
-            - name: check format
-              run: npm run format:check
-            - name: run lint
-              run: npm run lint
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Run unit testing
+        run: npm test
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+  styles:
+    name: Style
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: check format
+        run: npm run format:check
+      - name: run lint
+        run: npm run lint
+  smoke:
+    name: Docker smoke test
+    runs-on: ubuntu-latest
+    env:
+      AUTH_ENABLED: "false"
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Docker Compose
+        run: docker compose config --quiet
+
+      - name: Start application stack
+        run: docker compose up -d --build
+
+      - name: Wait for application health
+        run: |
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://localhost:8080/health; then
+              exit 0
+            fi
+            sleep 1
+          done
+
+          docker compose ps
+          docker compose logs
+          exit 1
+
+      - name: Run smoke test
+        run: npm run test:smoke
+
+      - name: Show container logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Stop application stack
+        if: always()
+        run: docker compose down --volumes
