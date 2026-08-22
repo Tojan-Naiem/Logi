@@ -12,7 +12,11 @@
     "lint": "eslint src",
     "test": "npm run build && node --test --experimental-test-isolation=none tests/unit/*.test.js",
     "test:contract": "node --test tests/api/*.test.js",
-    "test:smoke": "node --test tests/api/smoke.test.js"
+    "test:smoke": "node --test tests/api/smoke.test.js",
+    "benchmark:full": "scripts/benchmark/full.sh",
+    "benchmark:quick": "scripts/benchmark/quick.sh",
+    "benchmark:flush": "scripts/benchmark/flush-matrix.sh",
+    "benchmark:summary": "scripts/benchmark/summarize.sh"
   },
   "author": "",
   "license": "ISC",

@@ -12,60 +12,89 @@ const ROWS_PER_CHUNK = 1_000;
 export function* toBinaryCopyChunks(logs: InsertLogType[]): Generator<Buffer> {
   yield BINARY_COPY_HEADER;
 
-  let rows: Buffer[] = [];
-  for (const log of logs) {
-    rows.push(encodeRow(log));
-    if (rows.length === ROWS_PER_CHUNK) {
-      yield Buffer.concat(rows);
-      rows = [];
-    }
+  for (let start = 0; start < logs.length; start += ROWS_PER_CHUNK) {
+    yield encodeChunk(
+      logs,
+      start,
+      Math.min(start + ROWS_PER_CHUNK, logs.length),
+    );
   }
 
-  if (rows.length > 0) yield Buffer.concat(rows);
   yield BINARY_COPY_TRAILER;
 }
 
-function encodeRow(log: InsertLogType): Buffer {
-  const timestamp = encodeTimestamp(log.timestamp);
-  const level = Buffer.from(log.level);
-  const service = Buffer.from(log.service);
-  const message = Buffer.from(log.message);
-  const attributes =
-    log.attributes === undefined
-      ? undefined
-      : Buffer.concat([
-          Buffer.from([1]),
-          Buffer.from(JSON.stringify(log.attributes)),
-        ]);
-  const fields = [timestamp, level, service, message, attributes];
-  const size =
-    2 +
-    fields.reduce((total, field) => total + 4 + (field?.byteLength ?? 0), 0);
-  const row = Buffer.allocUnsafe(size);
-  let offset = 0;
+function encodeChunk(logs: InsertLogType[], start: number, end: number) {
+  const rowCount = end - start;
+  const timestamps = new BigInt64Array(rowCount);
+  const levelLengths = new Uint32Array(rowCount);
+  const serviceLengths = new Uint32Array(rowCount);
+  const messageLengths = new Uint32Array(rowCount);
+  const attributeLengths = new Int32Array(rowCount);
+  const attributeJson = new Array<string | undefined>(rowCount);
+  attributeLengths.fill(-1);
 
-  row.writeInt16BE(COLUMN_COUNT, offset);
-  offset += 2;
+  let chunkSize = 0;
+  for (let index = 0; index < rowCount; index += 1) {
+    const log = logs[start + index];
+    timestamps[index] =
+      BigInt(Date.parse(log.timestamp) - POSTGRES_EPOCH_MS) * 1_000n;
+    levelLengths[index] = Buffer.byteLength(log.level);
+    serviceLengths[index] = Buffer.byteLength(log.service);
+    messageLengths[index] = Buffer.byteLength(log.message);
 
-  for (const field of fields) {
-    if (field === undefined) {
-      row.writeInt32BE(-1, offset);
-      offset += 4;
-      continue;
+    let attributesSize = 0;
+    if (log.attributes !== undefined) {
+      const json = JSON.stringify(log.attributes);
+      attributeJson[index] = json;
+      attributeLengths[index] = Buffer.byteLength(json) + 1;
+      attributesSize = attributeLengths[index];
     }
 
-    row.writeInt32BE(field.byteLength, offset);
-    offset += 4;
-    field.copy(row, offset);
-    offset += field.byteLength;
+    chunkSize +=
+      2 +
+      5 * 4 +
+      8 +
+      levelLengths[index] +
+      serviceLengths[index] +
+      messageLengths[index] +
+      attributesSize;
   }
 
-  return row;
+  const chunk = Buffer.allocUnsafe(chunkSize);
+  let offset = 0;
+
+  for (let index = 0; index < rowCount; index += 1) {
+    const log = logs[start + index];
+    chunk.writeInt16BE(COLUMN_COUNT, offset);
+    offset += 2;
+
+    chunk.writeInt32BE(8, offset);
+    chunk.writeBigInt64BE(timestamps[index], offset + 4);
+    offset += 12;
+
+    offset = writeText(chunk, offset, log.level, levelLengths[index]);
+    offset = writeText(chunk, offset, log.service, serviceLengths[index]);
+    offset = writeText(chunk, offset, log.message, messageLengths[index]);
+
+    const attributesLength = attributeLengths[index];
+    chunk.writeInt32BE(attributesLength, offset);
+    offset += 4;
+    if (attributesLength !== -1) {
+      chunk[offset] = 1;
+      offset += 1;
+      offset += chunk.write(attributeJson[index]!, offset, "utf8");
+    }
+  }
+
+  return chunk;
 }
 
-function encodeTimestamp(value: string): Buffer {
-  const timestamp = Buffer.allocUnsafe(8);
-  const milliseconds = Date.parse(value) - POSTGRES_EPOCH_MS;
-  timestamp.writeBigInt64BE(BigInt(milliseconds) * 1_000n);
-  return timestamp;
+function writeText(
+  target: Buffer,
+  offset: number,
+  value: string,
+  byteLength: number,
+) {
+  target.writeInt32BE(byteLength, offset);
+  return offset + 4 + target.write(value, offset + 4, byteLength, "utf8");
 }

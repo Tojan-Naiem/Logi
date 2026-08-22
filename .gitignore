@@ -3,4 +3,6 @@ dist/
 .env
 .load-generator.compose.override.yml
 benchmark-result.json
+benchmark-*.json
+benchmark-results/*.json
 results/

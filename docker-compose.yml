@@ -17,7 +17,7 @@ services:
       DB_URL: ${DB_URL:-postgresql://postgres:postgres@postgres:5432/Logi}
       LOG_RETENTION_DAYS: ${LOG_RETENTION_DAYS:-30}
       LOG_BATCH_MAX_SIZE: ${LOG_BATCH_MAX_SIZE:-6000}
-      LOG_FLUSH_INTERVAL_MS: ${LOG_FLUSH_INTERVAL_MS:-10}
+      LOG_FLUSH_INTERVAL_MS: ${LOG_FLUSH_INTERVAL_MS:-50}
       LOG_MAX_PENDING_ROWS: ${LOG_MAX_PENDING_ROWS:-200000}
       AUTH_ENABLED: ${AUTH_ENABLED:-false}
       LOADGEN_API_KEY: ${LOADGEN_API_KEY:-}
@@ -36,17 +36,6 @@ services:
       POSTGRES_USER: ${DB_USER:-postgres}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
       POSTGRES_DB: ${DB_NAME:-Logi}
-    # Reduce checkpoint interference without weakening durability.
-    command:
-      - postgres
-      - -c
-      - checkpoint_timeout=15min
-      - -c
-      - checkpoint_completion_target=0.9
-      - -c
-      - max_wal_size=2GB
-      - -c
-      - wal_compression=on
     ports:
       - "5432:5432"
     volumes:

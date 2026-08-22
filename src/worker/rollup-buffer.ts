@@ -6,7 +6,7 @@ import type { InsertLogType } from "../types.js";
 
 const ROLLUP_FLUSH_INTERVAL_MS = 500;
 
-type RollupCount = {
+export type RollupCount = {
   bucketStart: Date;
   service: string;
   level: InsertLogType["level"];
@@ -17,21 +17,28 @@ let pendingRollups = new Map<string, RollupCount>();
 let flushPromise: Promise<void> | undefined;
 let flushTimer: NodeJS.Timeout | undefined;
 
-function rollupKey(bucketStart: Date, service: string, level: string) {
-  return `${bucketStart.toISOString()}\u0000${service}\u0000${level}`;
+function rollupKey(bucketStartMs: number, service: string, level: string) {
+  return `${bucketStartMs}\u0000${service}\u0000${level}`;
 }
 
 export function addRollupCounts(logs: InsertLogType[]) {
+  addCountsToRollups(pendingRollups, logs);
+}
+
+export function addCountsToRollups(
+  rollups: Map<string, RollupCount>,
+  logs: InsertLogType[],
+) {
   for (const log of logs) {
-    const bucketStart = new Date(log.timestamp);
-    bucketStart.setUTCSeconds(0, 0);
-    const key = rollupKey(bucketStart, log.service, log.level);
-    const existing = pendingRollups.get(key);
+    const bucketStartMs =
+      Math.floor(Date.parse(log.timestamp) / 60_000) * 60_000;
+    const key = rollupKey(bucketStartMs, log.service, log.level);
+    const existing = rollups.get(key);
 
     if (existing) existing.count += 1;
     else {
-      pendingRollups.set(key, {
-        bucketStart,
+      rollups.set(key, {
+        bucketStart: new Date(bucketStartMs),
         service: log.service,
         level: log.level,
         count: 1,

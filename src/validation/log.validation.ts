@@ -28,16 +28,20 @@ export function getLogBatch(body: unknown): unknown[] | null {
   return body.logs;
 }
 
-export function validateLog(value: unknown): ValidationResult<InsertLogType> {
+export function validateLog(
+  value: unknown,
+  now = Date.now(),
+): ValidationResult<InsertLogType> {
   if (!isRecord(value)) return invalid("log must be an object");
 
   if (typeof value.timestamp !== "string") {
     return invalid("timestamp is required and must be a string");
   }
-  if (!isIsoTimestamp(value.timestamp)) {
+  const timestampMs = parseIsoTimestamp(value.timestamp);
+  if (timestampMs === undefined) {
     return invalid("timestamp must be a valid ISO 8601 timestamp");
   }
-  if (Date.parse(value.timestamp) > Date.now() + 5 * 60_000) {
+  if (timestampMs > now + 5 * 60_000) {
     return invalid(
       "timestamp must not be more than five minutes in the future",
     );
@@ -201,10 +205,12 @@ function validateAttributes(
 }
 
 function requiredDate(value: unknown, name: string): ValidationResult<Date> {
-  if (typeof value !== "string" || !isIsoTimestamp(value)) {
+  if (typeof value !== "string") {
     return invalid(`Invalid ${name} timestamp`);
   }
-  return { success: true, data: new Date(value) };
+  const timestampMs = parseIsoTimestamp(value);
+  if (timestampMs === undefined) return invalid(`Invalid ${name} timestamp`);
+  return { success: true, data: new Date(timestampMs) };
 }
 
 function optionalDate(
@@ -224,8 +230,10 @@ function optionalString(
   return { success: true, data: value };
 }
 
-function isIsoTimestamp(value: string): boolean {
-  return ISO_8601.test(value) && Number.isFinite(Date.parse(value));
+function parseIsoTimestamp(value: string): number | undefined {
+  if (!ISO_8601.test(value)) return undefined;
+  const timestampMs = Date.parse(value);
+  return Number.isFinite(timestampMs) ? timestampMs : undefined;
 }
 
 function isLogLevel(value: string): value is LogLevel {

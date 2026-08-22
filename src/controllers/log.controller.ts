@@ -21,9 +21,10 @@ export async function createLogs(req: Request, res: Response) {
 
   const accepted: InsertLogType[] = [];
   const rejected: RejectedLog[] = [];
+  const now = Date.now();
 
   batch.forEach((log, index) => {
-    const result = validateLog(log);
+    const result = validateLog(log, now);
 
     if (!result.success) {
       rejected.push({

@@ -3,6 +3,7 @@ import { copyLogs } from "../db/queries/copyLogs.js";
 import { addRollupCounts } from "../worker/rollup-buffer.js";
 
 type PendingRequest = {
+  logs: InsertLogType[];
   resolve: () => void;
   reject: (error: unknown) => void;
 };
@@ -24,25 +25,40 @@ function positiveInteger(value: string | undefined, fallback: number) {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
-class LogBuffer {
-  private readonly maxBatchSize = positiveInteger(
-    process.env.LOG_BATCH_MAX_SIZE,
-    6_000,
-  );
-  private readonly flushIntervalMs = positiveInteger(
-    process.env.LOG_FLUSH_INTERVAL_MS,
-    10,
-  );
-  private readonly maxPendingRows = positiveInteger(
-    process.env.LOG_MAX_PENDING_ROWS,
-    200_000,
-  );
+type LogBufferOptions = {
+  maxBatchSize?: number;
+  flushIntervalMs?: number;
+  maxPendingRows?: number;
+  persist?: (logs: InsertLogType[]) => Promise<void>;
+  afterPersist?: (logs: InsertLogType[]) => void;
+};
 
-  private logs: InsertLogType[] = [];
+export class LogBuffer {
+  private readonly maxBatchSize: number;
+  private readonly flushIntervalMs: number;
+  private readonly maxPendingRows: number;
+  private readonly persist: (logs: InsertLogType[]) => Promise<void>;
+  private readonly afterPersist: (logs: InsertLogType[]) => void;
+
   private requests: PendingRequest[] = [];
+  private bufferedRows = 0;
   private pendingRows = 0;
   private flushTimer: NodeJS.Timeout | undefined;
   private flushPromise: Promise<void> | undefined;
+
+  constructor(options: LogBufferOptions = {}) {
+    this.maxBatchSize =
+      options.maxBatchSize ??
+      positiveInteger(process.env.LOG_BATCH_MAX_SIZE, 6_000);
+    this.flushIntervalMs =
+      options.flushIntervalMs ??
+      positiveInteger(process.env.LOG_FLUSH_INTERVAL_MS, 50);
+    this.maxPendingRows =
+      options.maxPendingRows ??
+      positiveInteger(process.env.LOG_MAX_PENDING_ROWS, 200_000);
+    this.persist = options.persist ?? copyLogs;
+    this.afterPersist = options.afterPersist ?? addRollupCounts;
+  }
 
   add(logs: InsertLogType[]): Promise<void> {
     if (logs.length === 0) return Promise.resolve();
@@ -51,13 +67,13 @@ class LogBuffer {
     }
 
     const persisted = new Promise<void>((resolve, reject) => {
-      this.requests.push({ resolve, reject });
+      this.requests.push({ logs, resolve, reject });
     });
 
-    this.logs.push(...logs);
     this.pendingRows += logs.length;
+    this.bufferedRows += logs.length;
 
-    if (this.logs.length >= this.maxBatchSize) {
+    if (this.bufferedRows >= this.maxBatchSize) {
       this.triggerFlush();
     } else if (!this.flushTimer) {
       this.flushTimer = setTimeout(
@@ -70,7 +86,7 @@ class LogBuffer {
   }
 
   flush(): Promise<void> {
-    if (this.logs.length > 0) this.triggerFlush();
+    if (this.requests.length > 0) this.triggerFlush();
     return this.flushPromise ?? Promise.resolve();
   }
 
@@ -84,27 +100,42 @@ class LogBuffer {
 
     this.flushPromise = this.flushLoop().finally(() => {
       this.flushPromise = undefined;
-      if (this.logs.length > 0) this.triggerFlush();
+      if (this.requests.length > 0) this.triggerFlush();
     });
   }
 
   private async flushLoop() {
-    while (this.logs.length > 0) {
+    while (this.requests.length > 0) {
       await this.commit(this.takeSnapshot());
     }
   }
 
   private takeSnapshot(): BufferSnapshot {
-    const snapshot = { logs: this.logs, requests: this.requests };
-    this.logs = [];
-    this.requests = [];
-    return snapshot;
+    let requestCount = 0;
+    let rowCount = 0;
+
+    for (const request of this.requests) {
+      if (
+        requestCount > 0 &&
+        rowCount + request.logs.length > this.maxBatchSize
+      ) {
+        break;
+      }
+      requestCount += 1;
+      rowCount += request.logs.length;
+    }
+
+    const requests = this.requests.splice(0, requestCount);
+    this.bufferedRows -= rowCount;
+    const logs: InsertLogType[] = [];
+    for (const request of requests) logs.push(...request.logs);
+    return { logs, requests };
   }
 
   private async commit(snapshot: BufferSnapshot) {
     try {
-      await copyLogs(snapshot.logs);
-      addRollupCounts(snapshot.logs);
+      await this.persist(snapshot.logs);
+      this.afterPersist(snapshot.logs);
       for (const request of snapshot.requests) request.resolve();
     } catch (error) {
       for (const request of snapshot.requests) request.reject(error);
