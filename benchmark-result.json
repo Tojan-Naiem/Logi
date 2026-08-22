@@ -1,24 +1,24 @@
 {
   "tool": "@foothill/logs-benchmark",
-  "generatedAt": "2026-08-21T19:05:04.275Z",
+  "generatedAt": "2026-08-22T13:10:43.970Z",
   "mode": "compose",
   "endpoint": "http://127.0.0.1:8080",
   "durationScale": 1,
   "resourceLimitsEnforced": true,
-  "generator": "grafana/k6:0.54.0 in Docker on lgbench-74cdaf8912_default (cpus 4, 1g)",
+  "generator": "grafana/k6:0.54.0 in Docker on lgbench-74cdaf8912_default (cpus 5, 1g)",
   "generatorIsolated": true,
   "engine": {
     "cpus": 8,
     "memoryBytes": 16433082368,
     "operatingSystem": "Ubuntu 24.04.4 LTS",
-    "requiredCpus": 5.5,
+    "requiredCpus": 6.5,
     "sufficient": true,
     "requiredMemoryBytes": 2415919104,
     "memorySufficient": true
   },
   "machineSpeed": {
-    "workUnitsPerSecond": 25.875452820424357,
-    "factor": 0.49760486193123765
+    "workUnitsPerSecond": 27.27768685215494,
+    "factor": 0.5245709010029797
   },
   "correctness": {
     "passed": 15,
@@ -121,68 +121,68 @@
     {
       "scenario": "load",
       "status": "completed",
-      "logsPerSecond": 10915,
+      "logsPerSecond": 12133.333333333334,
       "errorRate": 0,
-      "latencyP95Ms": 3418.2100326499994,
-      "aggregateP95Ms": 53,
-      "readAfterWriteSuccessRate": 0.25466666666666665,
+      "latencyP95Ms": 2592.6625190499994,
+      "aggregateP95Ms": 42,
+      "readAfterWriteSuccessRate": 0.2237017310252996,
       "thresholdPassed": false,
       "consistencyPassed": true,
-      "acceptedRecords": 1309800,
-      "visibleRecords": 1309800,
+      "acceptedRecords": 1456000,
+      "visibleRecords": 1456000,
       "offeredLogsPerSecond": 15000,
-      "droppedIterations": 4901,
+      "droppedIterations": 3439,
       "generatorLimited": true,
       "serviceLimited": false
     },
     {
       "scenario": "stress",
       "status": "completed",
-      "logsPerSecond": 17616,
+      "logsPerSecond": 16232.666666666666,
       "errorRate": 0,
-      "latencyP95Ms": 3782.4177099499952,
-      "aggregateP95Ms": 81.10000000000002,
-      "readAfterWriteSuccessRate": 0.12588310854206808,
+      "latencyP95Ms": 3511.3668423999984,
+      "aggregateP95Ms": 89,
+      "readAfterWriteSuccessRate": 0.1402238314680711,
       "thresholdPassed": false,
       "consistencyPassed": true,
-      "acceptedRecords": 2642400,
-      "visibleRecords": 2642400,
+      "acceptedRecords": 2434900,
+      "visibleRecords": 2434900,
       "offeredLogsPerSecond": 21000,
-      "droppedIterations": 5075,
+      "droppedIterations": 7150,
       "generatorLimited": true,
       "serviceLimited": false
     },
     {
       "scenario": "spike",
       "status": "completed",
-      "logsPerSecond": 15159,
+      "logsPerSecond": 15213,
       "errorRate": 0,
-      "latencyP95Ms": 940.8692217999987,
-      "aggregateP95Ms": 41,
-      "readAfterWriteSuccessRate": 0.2779623477297896,
+      "latencyP95Ms": 968.3139393999999,
+      "aggregateP95Ms": 27,
+      "readAfterWriteSuccessRate": 0.2695749440715884,
       "thresholdPassed": true,
       "consistencyPassed": true,
-      "acceptedRecords": 1515900,
-      "visibleRecords": 1515900,
+      "acceptedRecords": 1521300,
+      "visibleRecords": 1521300,
       "offeredLogsPerSecond": 15375,
-      "droppedIterations": 215,
+      "droppedIterations": 161,
       "generatorLimited": true,
       "serviceLimited": false
     },
     {
       "scenario": "breakpoint",
       "status": "completed",
-      "logsPerSecond": 20500.833333333332,
+      "logsPerSecond": 20455,
       "errorRate": 0,
-      "latencyP95Ms": 7099.635449,
-      "aggregateP95Ms": 80,
-      "readAfterWriteSuccessRate": 0.06674984404242046,
+      "latencyP95Ms": 4681.46711,
+      "aggregateP95Ms": 70,
+      "readAfterWriteSuccessRate": 0.08399545970488081,
       "thresholdPassed": false,
       "consistencyPassed": true,
-      "acceptedRecords": 2460100,
-      "visibleRecords": 2460100,
+      "acceptedRecords": 2454600,
+      "visibleRecords": 2454600,
       "offeredLogsPerSecond": 24375,
-      "droppedIterations": 4647,
+      "droppedIterations": 4702,
       "generatorLimited": true,
       "serviceLimited": false
     }
@@ -192,7 +192,7 @@
     "eligibility": {
       "eligible": true
     },
-    "score": 78.59933333333333,
+    "score": 80.42177777777778,
     "maximumScore": 100,
     "correctness": {
       "points": 15,
@@ -204,26 +204,26 @@
       }
     },
     "performance": {
-      "points": 29.55333333333333,
+      "points": 31.17777777777778,
       "maximum": 50,
-      "percentage": 59.10666666666666,
+      "percentage": 62.35555555555556,
       "components": {
-        "throughput": 0.2910666666666667,
+        "throughput": 0.3235555555555556,
         "errors": 0.3,
         "latency": 0,
         "sustainedBonus": 0
       }
     },
     "queries": {
-      "points": 14.046,
+      "points": 14.244,
       "maximum": 15,
-      "percentage": 93.64,
+      "percentage": 94.96,
       "components": {
-        "aggregateLatency": 0.894,
+        "aggregateLatency": 0.916,
         "eventualConsistencyPassedScenarios": 4,
         "eventualConsistencyTotalScenarios": 4,
         "eventualConsistencyPoints": 6,
-        "readAfterWrite": 0.25466666666666665
+        "readAfterWrite": 0.2237017310252996
       }
     },
     "reliability": {
@@ -237,7 +237,7 @@
     },
     "calculation": {
       "correctnessRatio": 1,
-      "uncappedScore": 78.59933333333333,
+      "uncappedScore": 80.42177777777778,
       "appliedCap": null
     }
   }
