@@ -264,6 +264,7 @@ All optional features are additive. A plain `docker compose up` keeps the requir
 | ----------------------------- | -------- | ----------------------------- |
 | Scoped API-key authentication | Disabled | `AUTH_ENABLED=false`          |
 | Load-generator key seeding    | Unset    | `LOADGEN_API_KEY`             |
+| Successful API-key cache      | Enabled  | `AUTH_CACHE_ENABLED=true`     |
 | Browser log dashboard         | Enabled  | Open `http://localhost:8080/` |
 | Minutely pre-aggregation      | Enabled  | No configuration required     |
 | Bounded backpressure          | Enabled  | `LOG_MAX_PENDING_ROWS`        |
@@ -290,25 +291,30 @@ curl -H 'Authorization: Bearer replace-with-a-random-secret' \
 - Valid keys without the required `ingest` or `query` scope return `403`.
 - When authentication is disabled, unknown authorization headers are ignored.
 - When authentication is enabled without `LOADGEN_API_KEY`, the service remains healthy but seeds no key.
+- Successful lookups use a bounded per-process TTL/LRU cache keyed by SHA-256 hash. Invalid keys are not cached, and concurrent misses for one hash share one database lookup.
+- Cached permissions can remain valid until `AUTH_CACHE_TTL_SECONDS` expires; seeded-key changes invalidate the previous local entry immediately.
 
 ## Configuration
 
-| Variable                | Default             | Description                                                  |
-| ----------------------- | ------------------- | ------------------------------------------------------------ |
-| `APP_PORT`              | `8080`              | Host port mapped to the public API                           |
-| `DB_HOST`               | `postgres`          | PostgreSQL Compose hostname                                  |
-| `DB_PORT`               | `5432`              | PostgreSQL port                                              |
-| `DB_USER`               | `postgres`          | Database user used by Compose defaults                       |
-| `DB_PASSWORD`           | `postgres`          | Database password used by Compose defaults                   |
-| `DB_NAME`               | `Logi`              | Database name                                                |
-| `DB_URL`                | Derived Compose URL | Application connection string                                |
-| `LOG_BATCH_MAX_SIZE`    | `6000`              | Maximum normal COPY boundary; oversized requests stay atomic |
-| `LOG_FLUSH_INTERVAL_MS` | `50`                | Maximum time before queued requests begin flushing           |
-| `LOG_MAX_PENDING_ROWS`  | `200000`            | Backpressure boundary for queued and in-flight rows          |
-| `LOG_RETENTION_DAYS`    | `30`                | Number of days retained                                      |
-| `LOG_SUCCESS_REQUESTS`  | `false`             | Enable successful-request logging                            |
-| `AUTH_ENABLED`          | `false`             | Enable API-key authentication                                |
-| `LOADGEN_API_KEY`       | unset               | Idempotently seeded key with `ingest` and `query` scopes     |
+| Variable                 | Default             | Description                                                  |
+| ------------------------ | ------------------- | ------------------------------------------------------------ |
+| `APP_PORT`               | `8080`              | Host port mapped to the public API                           |
+| `DB_HOST`                | `postgres`          | PostgreSQL Compose hostname                                  |
+| `DB_PORT`                | `5432`              | PostgreSQL port                                              |
+| `DB_USER`                | `postgres`          | Database user used by Compose defaults                       |
+| `DB_PASSWORD`            | `postgres`          | Database password used by Compose defaults                   |
+| `DB_NAME`                | `Logi`              | Database name                                                |
+| `DB_URL`                 | Derived Compose URL | Application connection string                                |
+| `LOG_BATCH_MAX_SIZE`     | `6000`              | Maximum normal COPY boundary; oversized requests stay atomic |
+| `LOG_FLUSH_INTERVAL_MS`  | `50`                | Maximum time before queued requests begin flushing           |
+| `LOG_MAX_PENDING_ROWS`   | `200000`            | Backpressure boundary for queued and in-flight rows          |
+| `LOG_RETENTION_DAYS`     | `30`                | Number of days retained                                      |
+| `LOG_SUCCESS_REQUESTS`   | `false`             | Enable successful-request logging                            |
+| `AUTH_ENABLED`           | `false`             | Enable API-key authentication                                |
+| `LOADGEN_API_KEY`        | unset               | Idempotently seeded key with `ingest` and `query` scopes     |
+| `AUTH_CACHE_ENABLED`     | `true`              | Cache successful lookups when authentication is used         |
+| `AUTH_CACHE_TTL_SECONDS` | `60`                | Cache lifetime and maximum permission-revocation delay       |
+| `AUTH_CACHE_MAX_ENTRIES` | `1000`              | Maximum valid keys cached by each application process        |
 
 ## Performance results
 

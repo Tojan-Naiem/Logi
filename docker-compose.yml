@@ -21,6 +21,9 @@ services:
       LOG_MAX_PENDING_ROWS: ${LOG_MAX_PENDING_ROWS:-200000}
       AUTH_ENABLED: ${AUTH_ENABLED:-false}
       LOADGEN_API_KEY: ${LOADGEN_API_KEY:-}
+      AUTH_CACHE_ENABLED: ${AUTH_CACHE_ENABLED:-true}
+      AUTH_CACHE_TTL_SECONDS: ${AUTH_CACHE_TTL_SECONDS:-60}
+      AUTH_CACHE_MAX_ENTRIES: ${AUTH_CACHE_MAX_ENTRIES:-1000}
     depends_on:
       postgres:
         condition: service_healthy
