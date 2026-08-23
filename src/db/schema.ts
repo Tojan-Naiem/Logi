@@ -11,17 +11,26 @@ import {
 
 export const levelEnum = pgEnum("level", ["debug", "info", "warn", "error"]);
 
-export const logs = pgTable("logs", {
-  id: bigserial("id", { mode: "number" }).notNull(),
-  timestamp: timestamp("timestamp", {
-    withTimezone: true,
-    mode: "date",
-  }).notNull(),
-  level: levelEnum().notNull(),
-  service: text("service").notNull(),
-  message: text("message").notNull(),
-  attributes: jsonb("attributes"),
-});
+export const logs = pgTable(
+  "logs",
+  {
+    id: bigserial("id", { mode: "number" }).notNull(),
+    timestamp: timestamp("timestamp", {
+      withTimezone: true,
+      mode: "date",
+    }).notNull(),
+    level: levelEnum().notNull(),
+    service: text("service").notNull(),
+    message: text("message").notNull(),
+    attributes: jsonb("attributes"),
+  },
+  (table) => [
+    primaryKey({
+      name: "logs_pkey",
+      columns: [table.timestamp, table.id],
+    }),
+  ],
+);
 
 export const logsMinutely = pgTable(
   "logs_minutely",
