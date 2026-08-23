@@ -34,6 +34,22 @@ One application container runs three supervised processes:
 
 The process manager waits for both internal services before exposing Nginx. Migrations, load-generator API-key seeding, partition preparation, and dependency readiness complete before the public service reports healthy.
 
+## Documentation
+
+The [documentation index](docs/index.md) links to the complete project documentation:
+
+- [Architecture overview](docs/architecture/overview.md)
+- [Ingestion architecture](docs/architecture/ingestion.md)
+- [Raw-log query architecture](docs/architecture/querying.md)
+- [Aggregation architecture](docs/architecture/aggregation.md)
+- [Authentication architecture](docs/architecture/authentication.md)
+- [Storage and retention](docs/architecture/storage.md)
+- [Runtime and data-flow diagrams](docs/diagrams/)
+- [API reference](docs/api/)
+- [Operations guides](docs/operations/)
+- [Architecture decision records](docs/decisions/)
+- [Contributing guide](docs/contributing.md)
+
 ### Ingestion flow
 
 1. Validate the top-level batch and each entry independently.
