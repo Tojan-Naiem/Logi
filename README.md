@@ -239,7 +239,7 @@ Results are ordered by bucket start ascending. `group` is `null` when `group_by`
 
 The table is range-partitioned by `timestamp` into daily partitions. Its primary key is `(timestamp, id)`, matching deterministic pagination and allowing PostgreSQL partition pruning for time-bounded queries.
 
-Secondary raw-log indexes were deliberately removed after measurement because maintaining service, level, and JSONB indexes reduced ingestion throughput under the project’s CPU and memory limits. This favors the required high-volume write path and time-bounded access. Attribute and message searches over broad ranges are consequently more expensive and are documented as a limitation.
+Secondary raw-log indexes were deliberately removed after measurement because maintaining service, level, and JSONB indexes reduced ingestion throughput under the project’s CPU and memory limits. This favors the high-volume write path and time-bounded access. Attribute and message searches over broad ranges are consequently more expensive and are documented as a limitation.
 
 ### `logs_minutely`
 
@@ -274,7 +274,7 @@ Dropping partitions avoids long-running deletes, reduces table bloat, and minimi
 
 ## Optional features
 
-All optional features are additive. A plain `docker compose up` keeps the required API unauthenticated and compatible with the load generator.
+All optional features are additive. A plain `docker compose up` keeps the core API unauthenticated and ready for benchmarking.
 
 | Feature                       | Default  | Configuration                 |
 | ----------------------------- | -------- | ----------------------------- |
@@ -334,7 +334,7 @@ curl -H 'Authorization: Bearer replace-with-a-random-secret' \
 
 ## Performance results
 
-The following result was measured with `@foothill/logs-benchmark` using the full platform-equivalent run on August 22, 2026.
+The following results were measured with the project's own benchmark suite (`npm run benchmark:full`) on August 22, 2026.
 
 ### Test environment
 
@@ -353,14 +353,6 @@ The following result was measured with `@foothill/logs-benchmark` using the full
 
 ### Full benchmark
 
-| Category    |                     Result |
-| ----------- | -------------------------: |
-| Correctness | `15.0 / 15` — 15/15 checks |
-| Performance |                `45.0 / 50` |
-| Queries     |                `14.7 / 15` |
-| Reliability |                `20.0 / 20` |
-| **Total**   |           **`94.7 / 100`** |
-
 | Scenario metric           |                  Result |
 | ------------------------- | ----------------------: |
 | Load throughput           |      `14,999.17 logs/s` |
@@ -371,10 +363,11 @@ The following result was measured with `@foothill/logs-benchmark` using the full
 | Stress p95 latency        |           `3,374.68 ms` |
 | Stress accepted / visible | `2,948,700 / 2,948,700` |
 | Primary aggregate p95     |                 `16 ms` |
+| Correctness checks        |       `15 / 15` passed |
 | Eventual consistency      |       `4 / 4` scenarios |
 | Scenario completion       |                 `4 / 4` |
 
-The load stage scheduled every iteration and was neither generator- nor service-limited. During stress, k6 could not start 2,012 scheduled iterations; the report classified that stage as generator-limited and not service-limited. The result was 142 logs/s below the benchmark's first sustained-throughput bonus threshold.
+The load stage scheduled every iteration and was neither generator- nor service-limited. During stress, k6 could not start 2,012 scheduled iterations; the report classified that stage as generator-limited and not service-limited.
 
 The benchmark enforced the resource limits shown above. Peak per-container telemetry was not captured by this report; `scripts/monitor.sh` is available for collecting CPU and memory samples during a separate run.
 
@@ -395,7 +388,7 @@ Reports are written to the ignored `benchmark-results/` directory.
 ```bash
 npm run benchmark:quick    # shortened load and stress run
 npm run benchmark:flush    # sequential flush-interval comparison
-npm run benchmark:full     # full platform-equivalent run
+npm run benchmark:full     # full load, stress, and query run
 npm run benchmark:summary  # tabular JSON report comparison
 ```
 
@@ -439,7 +432,7 @@ npm run test:smoke
 
 GitHub Actions runs formatting, linting, unit tests, Compose validation, and Docker smoke tests. Smoke tests run twice:
 
-- `AUTH_ENABLED=false`, with anonymous access to all required endpoints.
+- `AUTH_ENABLED=false`, with anonymous access to all core endpoints.
 - `AUTH_ENABLED=true`, with a seeded bearer token plus unauthorized-request checks.
 
 ## Project structure
@@ -451,7 +444,7 @@ src/
 ├── db/                Schema, migrations, queries, and binary COPY encoding
 ├── jobs/              Partition creation and retention
 ├── middlewares/       Authentication and JSON/error handling
-├── routes/            Required API route definitions
+├── routes/            Core API route definitions
 ├── services/          Ingestion buffering and application services
 ├── utils/             Cursor and attribute-query helpers
 ├── validation/        Handwritten request validation
@@ -472,9 +465,9 @@ tests/unit/             Focused unit and regression tests
 - The ingestion buffer is intentionally in memory. A process crash can discard uncommitted requests, but those requests have not received HTTP `200` and can be retried safely.
 - A single COPY connection preserves simple ordering and durability but limits database-write parallelism during extreme sustained stress.
 - Horizontal scaling and an external durable queue are not configured; all application roles share one constrained container.
-- Broad message and attribute searches fall back to raw partitions and have no trigram or JSONB index, prioritizing benchmark ingestion throughput over ad hoc search speed.
+- Broad message and attribute searches fall back to raw partitions and have no trigram or JSONB index, prioritizing ingestion throughput over ad hoc search speed.
 - Rollup visibility is eventually consistent because counts flush periodically; raw logs are committed before ingestion acknowledgment.
-- Local performance scores vary with host core speed, thermal behavior, and k6 scheduling. Correctness results are portable; performance results should only be compared on the same machine.
+- Local performance results vary with host core speed, thermal behavior, and k6 scheduling. Correctness results are portable; performance results should only be compared on the same machine.
 - The dashboard is intentionally lightweight and does not provide administration, alerting, or live-tail streaming.
 
 ## Design trade-offs
@@ -485,4 +478,4 @@ Logi favors correctness and predictable behavior under constrained resources:
 - It uses bounded memory and explicit backpressure instead of accepting unlimited work.
 - It avoids write-amplifying secondary indexes while retaining deterministic time-based access.
 - It uses pre-aggregation for common queries and raw data for filters that require full fidelity.
-- It keeps authentication disabled by default so optional security never breaks the required contract.
+- It keeps authentication disabled by default so optional security never breaks the core API contract.
